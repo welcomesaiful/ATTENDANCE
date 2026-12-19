@@ -1,0 +1,2507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#7c3aed" />
+  <title>My Attendance</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='50%25' stop-color='%23c026d3'/%3E%3Cstop offset='100%25' stop-color='%23f43f5e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='34' r='17' fill='none' stroke='%23fff' stroke-width='4.2' opacity='.95'/%3E%3Cpath d='M25 34.5l5 5 10.5-11.5' fill='none' stroke='%2338bdf8' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M22 14h20' stroke='%23fde047' stroke-width='4.2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --header-height: 52px;
+      --bottom-nav-height: 54px;
+    }
+
+    @media (min-width: 640px) {
+      :root {
+        --header-height: 56px;
+        --bottom-nav-height: 56px;
+      }
+    }
+
+    * {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    html {
+      overflow-x: clip;
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--header-height) + var(--safe-top) + 0.5rem);
+      scroll-padding-bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 1rem);
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: clip;
+      background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 35%, #fdf2f8 70%, #ecfeff 100%);
+      color: #0f172a;
+      /* Reserve exact space for the compact fixed top bar and fixed bottom bar on BOTH mobile and tablet */
+      padding-top: calc(var(--header-height) + var(--safe-top));
+      padding-bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 0.75rem);
+    }
+
+    /* Vibrant fixed Aurora background (iOS/Android/Tablet smooth — avoids background-attachment: fixed jank) */
+    .aurora-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(139, 92, 246, 0.32) 0%, transparent 45%),
+        radial-gradient(circle at 88% 12%, rgba(236, 72, 153, 0.30) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(14, 165, 233, 0.30) 0%, transparent 48%),
+        radial-gradient(circle at 14% 88%, rgba(16, 185, 129, 0.28) 0%, transparent 46%),
+        radial-gradient(circle at 50% 48%, rgba(251, 191, 36, 0.16) 0%, transparent 55%),
+        linear-gradient(135deg, #f5f3ff 0%, #eff6ff 48%, #fdf2f8 100%);
+    }
+
+    .aurora-orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(56px);
+      opacity: 0.52;
+      will-change: transform;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+    .aurora-orb-1 {
+      width: 24rem; height: 24rem;
+      top: -6rem; left: -5rem;
+      background: radial-gradient(circle, rgba(168, 85, 247, 0.58), rgba(99, 102, 241, 0.18));
+    }
+    .aurora-orb-2 {
+      width: 22rem; height: 22rem;
+      top: 10%; right: -6rem;
+      background: radial-gradient(circle, rgba(244, 114, 182, 0.55), rgba(251, 146, 60, 0.20));
+      animation-delay: -5s;
+      animation-duration: 21s;
+    }
+    .aurora-orb-3 {
+      width: 26rem; height: 26rem;
+      bottom: -8rem; left: 22%;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.50), rgba(52, 211, 153, 0.22));
+      animation-delay: -10s;
+      animation-duration: 24s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(24px, -18px, 0) scale(1.07); }
+      100% { transform: translate3d(-18px, 22px, 0) scale(0.96); }
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes sheetIn {
+      from { opacity: 0; transform: translateY(18px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .animate-section {
+      animation: fadeSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Multi-layered Glassmorphism */
+    .glass {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.54) 100%);
+      backdrop-filter: blur(22px) saturate(185%);
+      -webkit-backdrop-filter: blur(22px) saturate(185%);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      box-shadow:
+        0 12px 32px -10px rgba(79, 70, 229, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    }
+
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.76);
+      backdrop-filter: blur(24px) saturate(195%);
+      -webkit-backdrop-filter: blur(24px) saturate(195%);
+      box-shadow: 0 8px 30px -12px rgba(79, 70, 229, 0.20);
+    }
+
+    .glass-strong {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 250, 252, 0.85) 100%);
+      backdrop-filter: blur(28px) saturate(195%);
+      -webkit-backdrop-filter: blur(28px) saturate(195%);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        0 24px 60px -15px rgba(79, 70, 229, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    }
+
+    .glass-input {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: all 0.18s ease;
+    }
+    .glass-input:focus {
+      background: rgba(255, 255, 255, 0.98);
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.22);
+    }
+
+    .kpi-card {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 36px -12px rgba(99, 102, 241, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    /* Vibrant Prismatic Hero Cards */
+    .hero-gradient {
+      background:
+        radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.42) 0%, transparent 45%),
+        radial-gradient(circle at 88% 82%, rgba(251, 146, 60, 0.40) 0%, transparent 48%),
+        linear-gradient(125deg, #4338ca 0%, #7c3aed 40%, #c026d3 72%, #ec4899 100%);
+      box-shadow:
+        0 20px 44px -14px rgba(124, 58, 237, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+
+    .salary-hero-gradient {
+      background:
+        radial-gradient(circle at 12% 18%, rgba(52, 211, 153, 0.45) 0%, transparent 45%),
+        radial-gradient(circle at 88% 85%, rgba(168, 85, 247, 0.42) 0%, transparent 48%),
+        linear-gradient(125deg, #059669 0%, #0d9488 36%, #0284c7 72%, #6366f1 100%);
+      box-shadow:
+        0 20px 44px -14px rgba(13, 148, 136, 0.44),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+
+    .logo-badge {
+      background: linear-gradient(135deg, #4f46e5 0%, #9333ea 48%, #ec4899 82%, #f97316 100%);
+      box-shadow:
+        0 8px 20px -4px rgba(147, 51, 234, 0.45),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.45);
+    }
+
+    .modal-backdrop {
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .modal-sheet,
+    .modal-dialog {
+      animation: sheetIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      max-height: 90dvh;
+    }
+
+    /* Smooth touch horizontal scroll for table on mobile & tablet */
+    .touch-scroll-x {
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(139, 92, 246, 0.35) transparent;
+    }
+
+    /* Safe-area helpers for notched phones & tablets in portrait or landscape */
+    .safe-top { padding-top: var(--safe-top); }
+    .safe-bottom { padding-bottom: var(--safe-bottom); }
+    .safe-x {
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+    }
+
+    @media (max-width: 639px) {
+      input, select, textarea { font-size: 16px !important; }
+      .modal-sheet {
+        border-bottom-left-radius: 0 !important;
+        border-bottom-right-radius: 0 !important;
+        margin-top: auto;
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: 92dvh;
+        padding-bottom: var(--safe-bottom);
+      }
+    }
+
+    @keyframes splashBar {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    .splash-progress {
+      animation: splashBar 1.3s ease-in-out infinite;
+    }
+    @keyframes splashPop {
+      0% { transform: scale(0.82) translateY(8px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .splash-pop {
+      animation: splashPop 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes splashGlow {
+      0%, 100% { transform: scale(1); opacity: 0.75; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    .splash-glow {
+      animation: splashGlow 2.4s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .aurora-orb, .animate-section, .modal-sheet, .modal-dialog,
+      .splash-pop, .splash-progress, .splash-glow {
+        animation: none !important;
+      }
+      * { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-fuchsia-200 selection:text-fuchsia-900">
+
+  <!-- Animated Splash / Flash Screen -->
+  <div id="splashScreen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center p-6 text-white transition-opacity duration-500 overflow-hidden"
+       style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 48%, #db2777 100%);">
+    <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-white/15 blur-3xl pointer-events-none splash-glow"></div>
+    <div class="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-sky-300/25 blur-3xl pointer-events-none splash-glow"></div>
+    <div class="relative flex flex-col items-center text-center space-y-5 splash-pop">
+      <!-- Signature 3D Glassmorphic Attendance App Icon -->
+      <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-[2rem] bg-white/15 backdrop-blur-xl border border-white/40 shadow-[0_24px_60px_rgba(30,18,75,0.45)] p-2 flex items-center justify-center">
+        <svg class="w-full h-full drop-shadow-xl" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="My Attendance App Icon">
+          <defs>
+            <linearGradient id="spBg" x1="8" y1="8" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#5346C8"/>
+              <stop offset="45%" stop-color="#6036B8"/>
+              <stop offset="76%" stop-color="#7E2FA8"/>
+              <stop offset="100%" stop-color="#BE3496"/>
+            </linearGradient>
+            <linearGradient id="spCal" x1="60" y1="30" x2="60" y2="82" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFFFFF"/>
+              <stop offset="70%" stop-color="#F3F4FC"/>
+              <stop offset="100%" stop-color="#DFE3F5"/>
+            </linearGradient>
+            <linearGradient id="spClk" x1="64" y1="54" x2="88" y2="84" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#7E6EBC"/>
+              <stop offset="58%" stop-color="#52488E"/>
+              <stop offset="100%" stop-color="#6B569A"/>
+            </linearGradient>
+            <linearGradient id="spPill" x1="60" y1="88" x2="60" y2="101" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFFDF5"/>
+              <stop offset="100%" stop-color="#F5E4BC"/>
+            </linearGradient>
+          </defs>
+          <!-- Outer Squircle -->
+          <rect x="4" y="4" width="112" height="112" rx="28" fill="url(#spBg)" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>
+          <!-- Decorative Color Waves -->
+          <path d="M8 72 C28 60 52 68 64 96 L64 114 L30 114 C16 114 8 106 8 92 Z" fill="#3B82F6" fill-opacity="0.28"/>
+          <path d="M114 42 C88 50 74 72 70 114 L92 114 C106 114 114 106 114 92 Z" fill="#EC4899" fill-opacity="0.32"/>
+          <!-- Frosted Inner Glass Frame -->
+          <rect x="13" y="13" width="94" height="94" rx="21" fill="white" fill-opacity="0.12" stroke="rgba(255,255,255,0.34)" stroke-width="1.4"/>
+          <!-- Golden Sun (Top-Left) -->
+          <circle cx="25" cy="25" r="3.4" fill="#FDE047"/>
+          <path d="M25 19.2V20.5M25 29.5V30.8M19.2 25H20.5M29.5 25H30.8M20.9 20.9L21.8 21.8M28.2 28.2L29.1 29.1M29.1 20.9L28.2 21.8M21.8 28.2L20.9 29.1" stroke="#FDE047" stroke-width="1.3" stroke-linecap="round"/>
+          <!-- Silver Moon (Top-Right) -->
+          <path d="M95.5 21.2C93 21.6 91.3 24 91.8 26.5C92.3 29 94.7 30.6 97.2 30.1C98.2 29.9 99 29.3 99.6 28.5C98 28.9 96.2 28 95.3 26.3C94.5 24.6 94.9 22.6 96.2 21.3C96 21.2 95.8 21.2 95.5 21.2Z" fill="#F1F5F9"/>
+          <!-- Calendar Outer Glass Halo -->
+          <rect x="28" y="28" width="60" height="53" rx="10" fill="white" fill-opacity="0.22" stroke="rgba(255,255,255,0.48)" stroke-width="1.2"/>
+          <!-- 3D White Calendar Card -->
+          <rect x="32" y="32" width="52" height="45" rx="7" fill="url(#spCal)"/>
+          <path d="M32 39C32 35.13 35.13 32 39 32H77C80.87 32 84 35.13 84 39V42.5H32V39Z" fill="#DDD6FE" fill-opacity="0.4"/>
+          <line x1="33" y1="42.5" x2="83" y2="42.5" stroke="#D4AF37" stroke-width="1.1"/>
+          <!-- Binder Ring Holes & Metallic Rings -->
+          <circle cx="44" cy="37.2" r="2.8" fill="#4C368A"/>
+          <circle cx="72" cy="37.2" r="2.8" fill="#4C368A"/>
+          <rect x="41.8" y="25.5" width="4.4" height="12.5" rx="2.2" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+          <rect x="69.8" y="25.5" width="4.4" height="12.5" rx="2.2" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+          <!-- Subtle Calendar Grid -->
+          <g stroke="#C7CCE2" stroke-width="1" fill="none">
+            <rect x="47" y="47" width="6.2" height="5.8" rx="1.2"/>
+            <rect x="56" y="47" width="6.2" height="5.8" rx="1.2"/>
+            <rect x="65" y="47" width="6.2" height="5.8" rx="1.2"/>
+            <rect x="74" y="47" width="6.2" height="5.8" rx="1.2"/>
+            <rect x="38" y="56" width="6.2" height="5.8" rx="1.2"/>
+            <rect x="47" y="56" width="6.2" height="5.8" rx="1.2"/>
+            <rect x="38" y="65" width="6.2" height="5.8" rx="1.2"/>
+            <rect x="47" y="65" width="6.2" height="5.8" rx="1.2"/>
+            <rect x="56" y="65" width="6.2" height="5.8" rx="1.2"/>
+          </g>
+          <!-- Glowing Mint-Green Checkmark Badge -->
+          <circle cx="58" cy="58" r="12.5" fill="#6EE7B7" fill-opacity="0.3" stroke="#E0F7FA" stroke-width="1.6"/>
+          <circle cx="58" cy="58" r="9.6" fill="white" fill-opacity="0.22"/>
+          <path d="M51.5 58.2L56.2 63L66.8 51.2" stroke="#10B981" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M51.5 58.2L56.2 63L66.8 51.2" stroke="#6EE7B7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Glossy Purple-Gold Clock -->
+          <circle cx="76.5" cy="70" r="15.2" fill="#E9D5FF" fill-opacity="0.38" stroke="rgba(255,255,255,0.8)" stroke-width="1.2"/>
+          <circle cx="76.5" cy="70" r="12.6" fill="url(#spClk)" stroke="#FDE68A" stroke-width="1.5"/>
+          <path d="M76.5 59.8V61.8M76.5 78.2V80.2M66.3 70H68.3M84.7 70H86.7" stroke="#FDE68A" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M76.5 70L71 66.5" stroke="#FDE68A" stroke-width="2.1" stroke-linecap="round"/>
+          <path d="M76.5 70L83.4 64.2" stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M76.5 70L83.2 76.5" stroke="#38BDF8" stroke-width="1.3" stroke-linecap="round"/>
+          <circle cx="76.5" cy="70" r="1.9" fill="#38BDF8" stroke="#FDE68A" stroke-width="0.9"/>
+          <!-- Accent Dots -->
+          <circle cx="24" cy="86" r="2.2" fill="#FBBF24"/>
+          <circle cx="30.5" cy="86" r="2.2" fill="#38BDF8"/>
+          <circle cx="95" cy="86" r="2.2" fill="#E879F9"/>
+          <!-- Cream-Gold ATTENDANCE Pill -->
+          <rect x="36" y="90" width="48" height="11.5" rx="5.75" fill="url(#spPill)" stroke="#FDE68A" stroke-width="1.1"/>
+          <text x="60" y="98" text-anchor="middle" fill="#9A7B38" font-family="Inter, system-ui, sans-serif" font-size="6.3" font-weight="800" letter-spacing="0.45">ATTENDANCE</text>
+        </svg>
+      </div>
+      <div class="space-y-1.5">
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight drop-shadow">My Attendance</h1>
+        <p class="text-xs sm:text-sm font-medium text-white/85">Smart Shift Tracking &amp; Salary Calculator</p>
+      </div>
+      <div class="w-44 h-1.5 rounded-full bg-white/25 overflow-hidden">
+        <div class="w-full h-full rounded-full bg-white splash-progress"></div>
+      </div>
+    </div>
+    <p class="absolute text-[11px] font-semibold tracking-wider uppercase text-white/75" style="bottom: calc(2rem + env(safe-area-inset-bottom, 0px));">Loading workspace...</p>
+  </div>
+
+  <!-- Animated Vibrant Aurora Backdrop -->
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="aurora-orb aurora-orb-1"></div>
+    <div class="aurora-orb aurora-orb-2"></div>
+    <div class="aurora-orb aurora-orb-3"></div>
+  </div>
+
+  <!-- Fixed Glass Top Bar (compact & locked at top on mobile & tablet) -->
+  <header class="fixed top-0 left-0 right-0 z-30 glass-nav border-b border-white/75 safe-top safe-x">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 h-[52px] sm:h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+        <!-- Custom Vibrant SVG Logo matching App Icon -->
+        <div class="logo-badge relative w-9 h-9 rounded-xl flex items-center justify-center shrink-0 overflow-hidden ring-1 ring-white/75">
+          <div class="absolute inset-0 bg-gradient-to-b from-white/30 via-transparent to-transparent pointer-events-none"></div>
+          <svg class="w-6 h-6 relative drop-shadow-sm" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="My Attendance Logo">
+            <rect x="8" y="10" width="28" height="27" rx="7" fill="white" fill-opacity="0.92"/>
+            <path d="M15.5 7.5V13.5M28.5 7.5V13.5" stroke="#FDE047" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M9.5 17.5H34.5" stroke="#D4AF37" stroke-width="1.6"/>
+            <circle cx="22" cy="26.5" r="7" fill="#6EE7B7" fill-opacity="0.32" stroke="#10B981" stroke-width="1.2"/>
+            <path d="M18.2 26.6L21 29.4L26.5 23.4" stroke="#059669" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="34.5" cy="33.5" r="7.5" fill="#53498E" stroke="#FDE68A" stroke-width="1.6"/>
+            <path d="M34.5 33.5L32 31.8M34.5 33.5L37.8 30.8" stroke="#FDE68A" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M34.5 33.5L37.5 36.5" stroke="#38BDF8" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <div class="min-w-0 leading-tight">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-[15px] sm:text-base font-extrabold tracking-tight bg-gradient-to-r from-indigo-700 via-fuchsia-600 to-rose-600 bg-clip-text text-transparent truncate">My Attendance</h1>
+            <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-extrabold tracking-wide uppercase bg-gradient-to-r from-violet-500/15 via-fuchsia-500/15 to-rose-500/15 text-fuchsia-700 border border-fuchsia-300/60">Live</span>
+          </div>
+          <button id="editNameBtn" type="button" class="group flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-violet-700 transition truncate max-w-[195px] sm:max-w-sm" title="Click to edit name, ID & location">
+            <span class="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 shrink-0"></span>
+            <span id="headerUserName" class="truncate">MD Saiful Islam</span>
+            <span id="headerUserMeta" class="hidden md:inline text-[10px] font-medium text-slate-400 truncate"></span>
+            <svg class="w-2.5 h-2.5 shrink-0 opacity-65 group-hover:opacity-100 transition" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 11l6-6 3 3-6 6H9v-3z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="openNotifBtn" type="button" class="w-9 h-9 p-2 rounded-xl bg-white/75 hover:bg-white text-violet-700 border border-white/90 shadow-sm hover:shadow-md hover:shadow-violet-500/15 active:scale-95 transition relative flex items-center justify-center" title="Phone Reminders" aria-label="Phone Reminders">
+          <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+          <span id="notifDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white animate-pulse"></span>
+        </button>
+        <button id="openSettingsBtn" type="button" class="w-9 h-9 p-2 rounded-xl bg-white/75 hover:bg-white text-fuchsia-700 border border-white/90 shadow-sm hover:shadow-md hover:shadow-fuchsia-500/15 active:scale-95 transition flex items-center justify-center" title="Settings" aria-label="Settings">
+          <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-5 md:px-6 pt-4 sm:pt-6 space-y-4 sm:space-y-5 safe-x">
+
+    <!-- Live Check-In / Check-Out Hero Dashboard -->
+    <section id="dashboardSection" class="animate-section hero-gradient rounded-[28px] p-5 sm:p-6 md:p-7 text-white relative overflow-hidden">
+      <div class="absolute -top-20 -right-16 w-64 h-64 rounded-full bg-white/15 blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-20 -left-16 w-64 h-64 rounded-full bg-cyan-300/20 blur-3xl pointer-events-none"></div>
+      <svg class="hidden md:block absolute right-6 -bottom-4 w-44 h-44 text-white/[0.08] pointer-events-none" viewBox="0 0 48 48" fill="none">
+        <rect x="9" y="10" width="30" height="29" rx="8.5" stroke="currentColor" stroke-width="2.6"/>
+        <path d="M16.5 7.5V13M31.5 7.5V13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        <path d="M17.5 28.5L22 33L31.5 23.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+
+      <div class="relative flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/20 border border-white/30 text-xs font-bold backdrop-blur-md shadow-sm">
+              <span id="liveStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-300 ring-4 ring-amber-300/25"></span>
+              <span id="liveStatusText">Ready to Check In</span>
+            </div>
+            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/15 border border-white/15 text-xs font-semibold backdrop-blur-md">
+              <svg class="w-3.5 h-3.5 text-cyan-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span id="liveTimerLabel">Elapsed: <span id="liveElapsed" class="font-extrabold tabular-nums text-cyan-100">00:00:00</span></span>
+            </div>
+          </div>
+
+          <div class="flex items-baseline gap-x-3.5 gap-y-1 flex-wrap">
+            <h2 id="liveClock" class="text-4xl sm:text-5xl md:text-[54px] leading-none font-extrabold tracking-tight tabular-nums drop-shadow-sm">--:--:--</h2>
+            <span id="liveDate" class="text-sm sm:text-base font-semibold text-white/90">Loading date...</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+          <button id="checkInBtn" type="button" class="flex-1 md:flex-none min-h-[48px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 active:scale-[0.97] text-white font-extrabold text-sm shadow-lg shadow-emerald-950/25 border border-white/30 transition flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
+            Check In
+          </button>
+          <button id="breakBtn" type="button" class="hidden flex-1 md:flex-none min-h-[48px] px-5 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 active:scale-[0.97] text-white font-extrabold text-sm shadow-lg shadow-amber-950/25 border border-white/30 transition flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span id="breakBtnText">Start Break</span>
+          </button>
+          <button id="checkOutBtn" type="button" class="hidden flex-1 md:flex-none min-h-[48px] px-5 py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-400 hover:to-pink-500 active:scale-[0.97] text-white font-extrabold text-sm shadow-lg shadow-rose-950/25 border border-white/30 transition flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+            Check Out
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vibrant Colorful Glass KPI Summary Cards -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+      <div class="glass kpi-card rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 flex items-center gap-3">
+        <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-cyan-400 via-sky-500 to-blue-600 opacity-85"></div>
+        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-cyan-400 via-sky-500 to-blue-600 text-white flex items-center justify-center shadow-lg shadow-sky-500/30 shrink-0">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-sky-700 truncate">Total Hours</p>
+          <p id="kpiTotalHrs" class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">0.00</p>
+        </div>
+      </div>
+
+      <div class="glass kpi-card rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 flex items-center gap-3">
+        <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-400 via-teal-500 to-cyan-500 opacity-85"></div>
+        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-emerald-400 via-teal-500 to-green-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30 shrink-0">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 truncate">Regular Hrs</p>
+          <p id="kpiRegularHrs" class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">0.00</p>
+        </div>
+      </div>
+
+      <div class="glass kpi-card rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 flex items-center gap-3">
+        <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 opacity-85"></div>
+        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 text-white flex items-center justify-center shadow-lg shadow-orange-500/30 shrink-0">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-orange-700 truncate">Overtime Hrs</p>
+          <p id="kpiOvertimeHrs" class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">0.00</p>
+        </div>
+      </div>
+
+      <div class="glass kpi-card rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 flex items-center gap-3">
+        <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-fuchsia-500 via-violet-500 to-indigo-600 opacity-85"></div>
+        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-fuchsia-500 via-purple-600 to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-fuchsia-500/30 shrink-0">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-fuchsia-700 truncate">Days Logged</p>
+          <p id="kpiDaysLogged" class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toolbar: Filters, View Switcher & Attendance Records -->
+    <section id="logSection" class="animate-section glass rounded-[28px] p-4 sm:p-5 md:p-6 space-y-4">
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-12 gap-2.5 sm:gap-3 items-end">
+        <div class="lg:col-span-2">
+          <label class="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-violet-700 mb-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            Month
+          </label>
+          <input id="filterMonth" type="month" class="glass-input w-full min-h-[44px] px-2.5 sm:px-3 py-2 rounded-xl border border-violet-200/90 text-sm font-semibold text-slate-800 focus:outline-none focus:border-violet-400" />
+        </div>
+
+        <div class="lg:col-span-2">
+          <label class="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-sky-700 mb-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Date
+          </label>
+          <input id="filterDate" type="date" class="glass-input w-full min-h-[44px] px-2.5 sm:px-3 py-2 rounded-xl border border-sky-200/90 text-sm font-medium text-slate-800 focus:outline-none focus:border-sky-400" />
+        </div>
+
+        <div class="lg:col-span-2">
+          <label class="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 mb-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Status
+          </label>
+          <select id="filterStatus" class="glass-input w-full min-h-[44px] px-2.5 sm:px-3 py-2 rounded-xl border border-emerald-200/90 text-sm font-medium text-slate-800 focus:outline-none focus:border-emerald-400">
+            <option value="">All Statuses</option>
+            <option value="Present">Present</option>
+            <option value="Late">Late</option>
+            <option value="Half-Day">Half-Day</option>
+            <option value="Absent">Absent</option>
+            <option value="Leave">Leave</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-2">
+          <label class="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-700 mb-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            Shift
+          </label>
+          <select id="filterShift" class="glass-input w-full min-h-[44px] px-2.5 sm:px-3 py-2 rounded-xl border border-amber-200/90 text-sm font-medium text-slate-800 focus:outline-none focus:border-amber-400">
+            <option value="">All Shifts</option>
+            <option value="Day">Day Shift</option>
+            <option value="Night">Night Shift</option>
+          </select>
+        </div>
+
+        <div class="col-span-2 md:col-span-2 lg:col-span-3">
+          <label class="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-fuchsia-700 mb-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+            Quick Search
+          </label>
+          <input id="searchInput" type="text" placeholder="Search day, date, time, status, notes..." class="glass-input w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-fuchsia-200/90 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-fuchsia-400" />
+        </div>
+
+        <div id="clearFiltersWrap" class="hidden col-span-2 md:col-span-1 lg:col-span-1">
+          <button id="clearFiltersBtn" type="button" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-rose-50/90 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-bold transition flex items-center justify-center gap-1.5 active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- Second Row: View Switcher & Primary Actions -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+        <div class="grid grid-cols-3 sm:inline-flex p-1 rounded-2xl bg-white/70 border border-white/90 shadow-inner gap-1">
+          <button data-view="table" class="view-tab min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            Table
+          </button>
+          <button data-view="cards" class="view-tab min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+            Cards
+          </button>
+          <button data-view="calendar" class="view-tab min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            Calendar
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2">
+          <button id="addEntryBtn" type="button" class="min-h-[44px] px-3 sm:px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-600 hover:from-violet-500 hover:to-pink-500 active:scale-[0.97] text-white text-xs sm:text-sm font-bold shadow-md shadow-fuchsia-500/25 transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            <span>Add</span><span class="hidden sm:inline">Entry</span>
+          </button>
+          <button id="openExportBtn" type="button" class="min-h-[44px] px-3 sm:px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 via-pink-600 to-orange-500 hover:from-rose-400 hover:to-orange-400 active:scale-[0.97] text-white text-xs sm:text-sm font-bold shadow-md shadow-rose-500/25 transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+            PDF
+          </button>
+          <button id="exportCsvBtn" type="button" class="min-h-[44px] px-3 sm:px-4 py-2.5 rounded-xl bg-white/85 hover:bg-white active:scale-[0.97] text-sky-700 border border-sky-200/90 text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Table View -->
+      <div id="tableView" class="overflow-x-auto touch-scroll-x rounded-2xl border border-white/85 shadow-sm bg-white/55 backdrop-blur-md">
+        <table class="w-full text-left border-collapse min-w-[900px]">
+          <thead>
+            <tr class="bg-gradient-to-r from-violet-100/95 via-fuchsia-100/95 to-sky-100/95 text-[11px] font-extrabold uppercase tracking-wider text-violet-900 border-b border-violet-200/80">
+              <th class="px-3.5 py-3.5 border-r border-white/70">Date</th>
+              <th class="px-3.5 py-3.5 border-r border-white/70">Day &amp; Shift</th>
+              <th class="px-3.5 py-3.5 border-r border-white/70">Status</th>
+              <th class="px-3.5 py-3.5 border-r border-white/70">Check In</th>
+              <th class="px-3.5 py-3.5 border-r border-white/70">Check Out</th>
+              <th class="px-3.5 py-3.5 border-r border-white/70">Break</th>
+              <th class="px-3.5 py-3.5 border-r border-white/70">Overtime</th>
+              <th class="px-3.5 py-3.5 border-r border-white/70">Total Hrs</th>
+              <th class="px-3.5 py-3.5 border-r border-white/70">Actions</th>
+              <th class="px-3.5 py-3.5">Notes</th>
+            </tr>
+          </thead>
+          <tbody id="attendanceTableBody" class="divide-y divide-violet-100/80 text-sm"></tbody>
+          <tfoot id="attendanceTableFoot" class="bg-gradient-to-r from-sky-100/95 via-indigo-100/95 to-fuchsia-100/95 font-bold text-slate-900 border-t-2 border-violet-200"></tfoot>
+        </table>
+      </div>
+
+      <!-- Cards View -->
+      <div id="cardsView" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4"></div>
+
+      <!-- Calendar View -->
+      <div id="calendarView" class="hidden space-y-3.5 sm:space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-violet-600 via-fuchsia-600 to-pink-500 text-white flex items-center justify-center shadow-md shadow-violet-500/25 shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            </div>
+            <div>
+              <h3 id="calendarMonthTitle" class="text-lg sm:text-xl font-extrabold bg-gradient-to-r from-violet-700 via-fuchsia-600 to-rose-600 bg-clip-text text-transparent">December 2026</h3>
+              <p class="text-xs text-slate-600">Tap any date to add or edit attendance</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-[10px] sm:text-[11px] font-bold">
+            <span class="px-2.5 py-1 rounded-full bg-emerald-100/90 text-emerald-700 border border-emerald-200">● Present</span>
+            <span class="px-2.5 py-1 rounded-full bg-amber-100/90 text-amber-700 border border-amber-200">● Late</span>
+            <span class="px-2.5 py-1 rounded-full bg-rose-100/90 text-rose-700 border border-rose-200">● Absent</span>
+            <span class="px-2.5 py-1 rounded-full bg-sky-100/90 text-sky-700 border border-sky-200">● Leave</span>
+            <span class="px-2.5 py-1 rounded-full bg-violet-100/90 text-violet-700 border border-violet-200">● Half-Day</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider">
+          <div class="py-1.5 rounded-xl bg-rose-100/85 text-rose-700 border border-rose-200/60">Sun</div>
+          <div class="py-1.5 rounded-xl bg-amber-100/85 text-amber-700 border border-amber-200/60">Mon</div>
+          <div class="py-1.5 rounded-xl bg-emerald-100/85 text-emerald-700 border border-emerald-200/60">Tue</div>
+          <div class="py-1.5 rounded-xl bg-sky-100/85 text-sky-700 border border-sky-200/60">Wed</div>
+          <div class="py-1.5 rounded-xl bg-indigo-100/85 text-indigo-700 border border-indigo-200/60">Thu</div>
+          <div class="py-1.5 rounded-xl bg-violet-100/85 text-violet-700 border border-violet-200/60">Fri</div>
+          <div class="py-1.5 rounded-xl bg-fuchsia-100/85 text-fuchsia-700 border border-fuchsia-200/60">Sat</div>
+        </div>
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1 sm:gap-2"></div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden text-center py-12 px-4 rounded-2xl bg-white/50 border border-dashed border-violet-200 text-slate-500">
+        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-violet-100 to-fuchsia-100 text-violet-600 flex items-center justify-center">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        </div>
+        <p class="font-bold text-slate-700">No attendance entries found for this filter.</p>
+        <p class="text-xs mt-1">Tap <strong>Add Entry</strong> or clear filters to view more records.</p>
+      </div>
+    </section>
+
+    <!-- Salary Calculation Page -->
+    <section id="salarySection" class="hidden animate-section space-y-4 sm:space-y-5">
+      <div class="salary-hero-gradient rounded-[28px] p-5 sm:p-7 text-white relative overflow-hidden">
+        <div class="absolute -top-16 -right-16 w-60 h-60 rounded-full bg-white/15 blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-16 -left-16 w-60 h-60 rounded-full bg-emerald-300/20 blur-3xl pointer-events-none"></div>
+        <div class="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/20 border border-white/25 text-xs font-bold backdrop-blur-md">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              Salary Calculation
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Net Salary Estimator</h2>
+            <p class="text-xs sm:text-sm text-white/90">Calculate your take-home money after PIT-2 additions &amp; deductions.</p>
+          </div>
+          <div class="bg-white/20 backdrop-blur-md rounded-2xl px-5 py-3.5 text-left sm:text-right border border-white/30 shadow-lg">
+            <p class="text-[11px] font-extrabold uppercase tracking-wider text-white/85">Total Money (Net)</p>
+            <p id="salHeroNet" class="text-3xl sm:text-4xl font-extrabold tabular-nums">0.00</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5">
+        <!-- Input Form -->
+        <div class="md:col-span-7 glass rounded-[28px] p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <h3 class="text-base font-extrabold text-slate-900">Salary Inputs</h3>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="salMonthPicker" type="month" title="Choose month to sync hours" class="glass-input min-h-[40px] px-2.5 py-1.5 rounded-xl border border-violet-200 text-xs font-bold text-violet-800 focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              <button id="syncHoursBtn" type="button" class="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 active:scale-95 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                Use Attendance Hours
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="salHourlyRate" class="block text-xs font-bold text-violet-800 mb-1">1. Hour Rate (Net)</label>
+              <input id="salHourlyRate" type="number" step="0.01" min="0" placeholder="0.00" class="glass-input w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-violet-200 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500" />
+            </div>
+            <div>
+              <label for="salTotalHours" class="block text-xs font-bold text-sky-800 mb-1">2. Total Hours</label>
+              <input id="salTotalHours" type="number" step="0.01" min="0" placeholder="0.00" class="glass-input w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-sky-200 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="salPit2" class="block text-xs font-bold text-emerald-700 mb-1">3. PIT-2 Payment / Addition (+)</label>
+              <input id="salPit2" type="number" step="0.01" min="0" placeholder="0.00" class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200 text-sm font-semibold text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="salHouseRent" class="block text-xs font-bold text-rose-700 mb-1">4. House Rent Deduction (-)</label>
+              <input id="salHouseRent" type="number" step="0.01" min="0" placeholder="0.00" class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-rose-50/80 border border-rose-200 text-sm font-semibold text-rose-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+            <div>
+              <label for="salBusDeduction" class="block text-xs font-bold text-amber-700 mb-1">5. Bus Deduction (-)</label>
+              <input id="salBusDeduction" type="number" step="0.01" min="0" placeholder="0.00" class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-amber-50/80 border border-amber-200 text-sm font-semibold text-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button id="resetSalaryBtn" type="button" class="min-h-[44px] px-5 py-2.5 rounded-xl bg-white/80 hover:bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition">Reset Fields</button>
+          </div>
+        </div>
+
+        <!-- Summary Breakdown Card -->
+        <div class="md:col-span-5 glass rounded-[28px] p-5 sm:p-6 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <h3 class="text-base font-extrabold text-slate-900">Summary Breakdown</h3>
+            <div class="space-y-2.5 text-sm">
+              <div class="flex items-center justify-between p-3 rounded-2xl bg-sky-50/85 border border-sky-200/70">
+                <span class="font-semibold text-sky-800">Gross Salary (Rate × Hours)</span>
+                <strong id="salGross" class="text-sky-900 tabular-nums">0.00</strong>
+              </div>
+              <div class="flex items-center justify-between p-3 rounded-2xl bg-emerald-50/85 border border-emerald-200/70">
+                <span class="font-semibold text-emerald-800">PIT-2 Payment / Addition</span>
+                <strong id="salOutPit2" class="text-emerald-700 tabular-nums">+0.00</strong>
+              </div>
+              <div class="flex items-center justify-between p-3 rounded-2xl bg-rose-50/85 border border-rose-200/70">
+                <span class="font-semibold text-rose-800">House Rent Deduction</span>
+                <strong id="salOutRent" class="text-rose-700 tabular-nums">-0.00</strong>
+              </div>
+              <div class="flex items-center justify-between p-3 rounded-2xl bg-amber-50/85 border border-amber-200/70">
+                <span class="font-semibold text-amber-800">Bus Deduction</span>
+                <strong id="salOutBus" class="text-amber-700 tabular-nums">-0.00</strong>
+              </div>
+              <div class="flex items-center justify-between p-3 rounded-2xl bg-white/75 border border-slate-200/80">
+                <span class="font-semibold text-slate-700">Total Deductions</span>
+                <strong id="salTotalDed" class="text-slate-900 tabular-nums">-0.00</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-600 text-white shadow-lg shadow-emerald-500/25 flex items-center justify-between border border-white/25">
+            <div>
+              <p class="text-[11px] font-extrabold uppercase tracking-wider text-white/90">6. Total Money</p>
+              <p class="text-xs text-white/85">Final take-home amount</p>
+            </div>
+            <p id="salNetTotal" class="text-2xl sm:text-3xl font-extrabold tabular-nums">0.00</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Link Attendance Page -->
+    <section id="linkSection" class="hidden animate-section space-y-4">
+      <div class="hero-gradient rounded-[28px] p-5 sm:p-6 text-white relative overflow-hidden">
+        <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-white/15 blur-3xl pointer-events-none"></div>
+        <div class="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 border border-white/25 text-xs font-semibold backdrop-blur">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+              Link Attendance
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Embedded Attendance Webpage</h2>
+            <p class="text-xs sm:text-sm text-white/85">Save any web link below to interact with it directly inside this page.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Insert & Save Link Card -->
+      <div class="glass rounded-3xl p-4 sm:p-5 space-y-3">
+        <form id="linkAttendanceForm" class="flex flex-col sm:flex-row gap-2.5">
+          <input id="linkUrlInput" type="url" required placeholder="https://example.com/attendance"
+            class="glass-input flex-1 min-h-[44px] px-4 py-2.5 rounded-xl border border-violet-200/80 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500" />
+          <button type="submit" class="min-h-[44px] px-6 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-600 hover:opacity-95 active:scale-95 text-white text-sm font-bold shadow-md shadow-violet-500/25 transition shrink-0">
+            Save Link
+          </button>
+        </form>
+        <div id="linkToolbar" class="hidden flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+          <p class="text-slate-600 truncate max-w-full sm:max-w-[58%]">Showing: <strong id="linkCurrentUrl" class="text-violet-700"></strong></p>
+          <div class="flex items-center gap-2">
+            <button id="reloadLinkBtn" type="button" class="min-h-[36px] px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-700 font-bold transition">Reload</button>
+            <a id="openLinkExternal" href="#" target="_blank" rel="noopener" class="min-h-[36px] inline-flex items-center px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold transition">Open Tab</a>
+            <button id="clearLinkBtn" type="button" class="min-h-[36px] px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold transition">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Embedded Webpage Viewer -->
+      <div class="glass rounded-3xl overflow-hidden border border-white/80">
+        <div id="linkEmptyState" class="p-10 text-center text-slate-500 space-y-2">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-violet-100 text-violet-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/></svg>
+          </div>
+          <p class="font-bold text-slate-700">No link saved yet</p>
+          <p class="text-xs">Paste a web address above and click <strong>Save Link</strong> to load it interactively right here.</p>
+        </div>
+        <iframe id="linkWebFrame" src="about:blank" title="Linked Attendance Webpage"
+          class="hidden w-full h-[68vh] min-h-[420px] bg-white border-0"
+          allow="fullscreen; clipboard-read; clipboard-write; geolocation"
+          sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"></iframe>
+        <p class="px-4 py-2 text-[11px] text-slate-500 bg-white/60 border-t border-white/70">
+          Note: Some websites block embedded viewing for security (<code>X-Frame-Options</code>). If a page stays blank, use <strong>Open Tab</strong> above.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fixed Bottom Menu Bar (Attendance, Salary & Link Attendance — Compact & Preserved for Mobile & Tablet) -->
+  <nav class="fixed bottom-0 left-0 right-0 z-30 glass-nav border-t border-white/80 safe-bottom safe-x" aria-label="Primary Navigation">
+    <div class="max-w-lg mx-auto grid grid-cols-3 h-[54px] sm:h-14 px-2 py-1 gap-1.5">
+      <button type="button" data-page="attendance" class="page-nav-btn flex flex-col items-center justify-center gap-0.5 rounded-xl bg-gradient-to-r from-violet-600/15 via-fuchsia-500/15 to-pink-500/15 text-violet-700 border border-violet-300/60 font-extrabold text-[11px] leading-tight transition shadow-sm">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <span class="truncate">Attendance</span>
+      </button>
+      <button type="button" data-page="salary" class="page-nav-btn flex flex-col items-center justify-center gap-0.5 rounded-xl text-slate-600 hover:text-violet-700 hover:bg-white/60 border border-transparent font-semibold text-[11px] leading-tight transition">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="truncate">Salary</span>
+      </button>
+      <button type="button" data-page="link" class="page-nav-btn flex flex-col items-center justify-center gap-0.5 rounded-xl text-slate-600 hover:text-violet-700 hover:bg-white/60 border border-transparent font-semibold text-[11px] leading-tight transition">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+        <span class="truncate">Link Attendance</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Add / Edit Entry Modal -->
+  <div id="entryModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-sheet glass-strong rounded-3xl w-full max-w-lg flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200/70 flex items-center justify-between shrink-0 bg-gradient-to-r from-violet-50/70 via-fuchsia-50/60 to-transparent">
+        <h3 id="entryModalTitle" class="text-lg font-extrabold text-slate-900">Add Attendance Entry</h3>
+        <button type="button" data-close="entryModal" class="min-w-[40px] min-h-[40px] p-2 rounded-xl hover:bg-slate-200/60 text-slate-500 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="entryForm" class="p-5 space-y-4 overflow-y-auto">
+        <input id="entryId" type="hidden" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Date</label>
+            <input id="entryDate" type="date" required class="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Status</label>
+            <select id="entryStatus" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500">
+              <option value="Present">Present</option>
+              <option value="Late">Late</option>
+              <option value="Half-Day">Half-Day</option>
+              <option value="Absent">Absent</option>
+              <option value="Leave">Leave</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Check In</label>
+            <input id="entryCheckIn" type="time" value="06:00" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
+            <div class="flex gap-1.5 mt-1.5">
+              <button type="button" data-checkin="06:00" class="preset-in flex-1 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-[11px] font-bold">06:00</button>
+              <button type="button" data-checkin="18:00" class="preset-in flex-1 py-1.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[11px] font-bold">18:00</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Check Out</label>
+            <input id="entryCheckOut" type="time" value="17:45" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
+            <div class="grid grid-cols-2 gap-1.5 mt-1.5">
+              <button type="button" data-checkout="16:45" class="preset-out py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-[10px] font-bold">16:45</button>
+              <button type="button" data-checkout="17:45" class="preset-out py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-[10px] font-bold">17:45</button>
+              <button type="button" data-checkout="04:45" class="preset-out py-1.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[10px] font-bold">04:45</button>
+              <button type="button" data-checkout="05:45" class="preset-out py-1.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[10px] font-bold">05:45</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Break (min)</label>
+            <input id="entryBreak" type="number" min="0" max="240" value="45" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
+            <div class="flex gap-1.5 mt-1.5">
+              <button type="button" data-break="15" class="preset-break flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">15m</button>
+              <button type="button" data-break="30" class="preset-break flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">30m</button>
+              <button type="button" data-break="45" class="preset-break flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">45m</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="calcPreview" class="px-4 py-3 rounded-2xl bg-gradient-to-r from-indigo-50 via-violet-50 to-fuchsia-50 border border-indigo-200/70 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-indigo-800">
+          <span>Hours: <span id="previewTotalHrs">11.00 hrs</span></span>
+          <span>Overtime: <span id="previewOvertimeHrs">3.00 hrs</span></span>
+          <span id="previewShiftBadge" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Day Shift</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Notes</label>
+          <textarea id="entryNotes" rows="2" placeholder="Optional shift note..." class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" data-close="entryModal" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">Cancel</button>
+          <button type="submit" class="min-h-[44px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-600 hover:from-violet-500 hover:to-pink-500 text-white text-sm font-bold shadow-md shadow-fuchsia-500/25">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Data Already Recorded Warning Modal -->
+  <div id="alreadyRecordedModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="modal-dialog glass-strong rounded-3xl w-full max-w-md p-6 space-y-4 overflow-y-auto">
+      <div class="flex items-start gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+        </div>
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Data Already Recorded</h3>
+          <p id="alreadyRecordedMsg" class="text-sm text-slate-600 mt-1">Data for today is already recorded. Choose to modify the existing entry, start a new entry, or cancel.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2 justify-end pt-1">
+        <button id="modifyExistingBtn" type="button" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold">Modify Existing</button>
+        <button id="startNewEntryBtn" type="button" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">New Entry</button>
+        <button type="button" data-close="alreadyRecordedModal" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Warning Modal -->
+  <div id="deleteConfirmModal" class="hidden fixed inset-0 z-[60] modal-backdrop flex items-center justify-center p-4">
+    <div class="modal-dialog glass-strong rounded-3xl w-full max-w-md p-6 space-y-4 overflow-y-auto">
+      <div class="flex items-start gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+        </div>
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Delete Entry?</h3>
+          <p id="deleteConfirmMsg" class="text-sm text-slate-600 mt-1">Are you sure you want to delete this attendance entry? This action cannot be undone.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2 justify-end pt-1">
+        <button type="button" data-close="deleteConfirmModal" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">Cancel</button>
+        <button id="confirmDeleteBtn" type="button" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 12-Hour Limit Warning Modal -->
+  <div id="over12HoursModal" class="hidden fixed inset-0 z-[60] modal-backdrop flex items-center justify-center p-4">
+    <div class="modal-dialog glass-strong rounded-3xl w-full max-w-md p-6 space-y-4 overflow-y-auto">
+      <div class="flex items-start gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+        </div>
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Exceeds 12 Hours</h3>
+          <p id="over12HoursMsg" class="text-sm text-slate-600 mt-1">Total hours exceed 12 hours for a single day. Please modify the check-in, check-out, or break time.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2 justify-end pt-1">
+        <button id="modifyOver12Btn" type="button" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold">Modify Entry</button>
+        <button id="saveOver12AnywayBtn" type="button" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-bold">Save Anyway</button>
+        <button type="button" data-close="over12HoursModal" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-sheet glass-strong rounded-3xl w-full max-w-3xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200/70 flex items-center justify-between shrink-0 bg-gradient-to-r from-violet-50/70 via-fuchsia-50/60 to-transparent">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Settings</h3>
+          <p class="text-xs text-slate-500">Manage profile, signature for PDF, and backup/restore</p>
+        </div>
+        <button type="button" data-close="settingsModal" class="min-w-[40px] min-h-[40px] p-2 rounded-xl hover:bg-slate-200/60 text-slate-500 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div class="md:col-span-5 rounded-2xl bg-gradient-to-br from-indigo-600 via-fuchsia-600 to-rose-500 text-white p-4 flex flex-col justify-between shadow-lg shadow-violet-500/25">
+            <div class="flex items-center gap-3">
+              <div id="profileAvatar" class="w-12 h-12 rounded-2xl bg-white/25 backdrop-blur flex items-center justify-center text-lg font-extrabold shrink-0 border border-white/30">MS</div>
+              <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-white/80">Current Profile</p>
+                <p id="profileCardName" class="text-base font-extrabold truncate">MD Saiful Islam</p>
+              </div>
+            </div>
+            <div class="mt-4 space-y-1.5 text-xs bg-white/15 backdrop-blur rounded-xl p-3 border border-white/20">
+              <div class="flex justify-between gap-2"><span class="text-white/80">Employee ID:</span><strong id="profileCardId" class="truncate">Not set</strong></div>
+              <div class="flex justify-between gap-2"><span class="text-white/80">Location:</span><strong id="profileCardLocation" class="truncate">Not set</strong></div>
+              <div class="flex justify-between gap-2"><span class="text-white/80">Std. Hours/Day:</span><strong id="profileCardStd">8 hrs</strong></div>
+              <div class="flex justify-between gap-2"><span class="text-white/80">Saved Records:</span><strong id="profileCardCount">0</strong></div>
+            </div>
+          </div>
+
+          <div class="md:col-span-7 rounded-2xl bg-white/80 border border-white p-4 space-y-3 shadow-sm">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-violet-700">Create / Edit Profile</h4>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Employee / User Name</label>
+              <input id="settingUserName" type="text" value="MD Saiful Islam" placeholder="MD Saiful Islam" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Employee ID Number</label>
+                <input id="settingEmployeeId" type="text" placeholder="e.g. EMP-1024" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Location / Site</label>
+                <input id="settingLocation" type="text" placeholder="e.g. Dhaka / Site A" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <div class="flex-1 min-w-[140px]">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Standard Work Hours/Day</label>
+                <input id="settingStdHours" type="number" step="0.5" min="1" max="16" value="8" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              </div>
+              <button id="saveSettingsBtn" type="button" class="min-h-[42px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-600 hover:from-violet-500 hover:to-pink-500 text-white text-sm font-bold shadow-md">Save Profile</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-white/80 border border-white p-4 space-y-3 shadow-sm">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Contractor Signature (PDF)</h4>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Auto-fit Cell</span>
+            </div>
+            <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 gap-1">
+              <button id="sigTabUpload" type="button" class="sig-tab py-1.5 rounded-lg bg-white text-emerald-700 shadow-sm text-xs font-bold transition">Upload</button>
+              <button id="sigTabCreate" type="button" class="sig-tab py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold transition">Create Signature</button>
+            </div>
+            <div id="signaturePreviewBox" class="h-20 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden p-2">
+              <img id="signaturePreviewImg" src="" alt="Signature preview" class="hidden max-h-full max-w-full object-contain" />
+              <span id="signaturePlaceholder" class="text-xs font-medium text-slate-400">No signature uploaded</span>
+            </div>
+            <div class="flex gap-2">
+              <label id="sigUploadAction" class="flex-1 min-h-[40px] flex items-center justify-center cursor-pointer py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold text-center transition">
+                Upload Signature
+                <input id="signatureFileInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+              </label>
+              <button id="openDrawSigBtn" type="button" class="hidden flex-1 min-h-[40px] py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold text-center transition">
+                Draw Signature
+              </button>
+              <button id="removeSignatureBtn" type="button" class="min-h-[40px] py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold">Remove</button>
+            </div>
+            <p class="text-[11px] text-slate-500">Automatically resizes to match the exact signature row &amp; column size in your PDF.</p>
+          </div>
+
+          <div class="rounded-2xl bg-white/80 border border-white p-4 space-y-3 shadow-sm flex flex-col justify-between">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <h4 class="text-xs font-extrabold uppercase tracking-wider text-sky-700">Google Backup &amp; Restore</h4>
+                <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+              </div>
+              <p class="text-xs text-slate-600">Save a complete backup (profile, signature &amp; all records) to upload to your <strong>Google Drive</strong>, or restore a saved backup file anytime.</p>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button id="backupGoogleBtn" type="button" class="min-h-[42px] py-2.5 px-3 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white text-xs font-bold shadow-sm">Backup File</button>
+                <label class="min-h-[42px] flex items-center justify-center cursor-pointer py-2.5 px-3 rounded-xl bg-white hover:bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold text-center transition">
+                  Restore File
+                  <input id="restoreFileInput" type="file" accept="application/json,.json" class="hidden" />
+                </label>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-slate-200/70 flex gap-2">
+              <button id="restoreSampleBtn" type="button" class="flex-1 min-h-[38px] py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">Restore Sample</button>
+              <button id="clearAllBtn" type="button" class="flex-1 min-h-[38px] py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[11px] font-bold">Clear All Data</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grid 3: Developer Information Card -->
+        <div class="rounded-2xl bg-gradient-to-r from-violet-50/90 via-fuchsia-50/90 to-sky-50/90 border border-violet-200/80 p-4 shadow-sm">
+          <div class="flex flex-col sm:flex-row items-center gap-4">
+            <div class="relative shrink-0">
+              <img id="devPhotoImg" src="dev_photo.jpg" alt="MD Saiful Islam" class="w-16 h-16 rounded-2xl object-cover border-2 border-white shadow-md" />
+              <div id="devPhotoFallback" class="hidden w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-600 via-fuchsia-600 to-pink-500 text-white flex items-center justify-center text-xl font-extrabold border-2 border-white shadow-md">MS</div>
+            </div>
+            <div class="flex-1 text-center sm:text-left min-w-0">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-violet-100 text-violet-700 border border-violet-200 mb-1">Developer Information</span>
+              <h4 class="text-base font-extrabold text-slate-900 truncate">MD Saiful Islam</h4>
+              <p class="text-xs text-slate-600">Creator &amp; Developer of <strong>My Attendance</strong></p>
+            </div>
+            <div class="flex gap-2 shrink-0">
+              <a id="devInstagramLink" href="https://instagram.com/mdwhereru" target="_blank" rel="noopener"
+                 class="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-600 via-pink-600 to-amber-500 hover:opacity-90 active:scale-95 text-white text-xs font-bold shadow-md transition">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2zm0 1.5A4.25 4.25 0 0 0 3.5 7.75v8.5A4.25 4.25 0 0 0 7.75 20.5h8.5a4.25 4.25 0 0 0 4.25-4.25v-8.5a4.25 4.25 0 0 0-4.25-4.25h-8.5zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 1.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm5.25-2.25a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z"/>
+                </svg>
+                @mdwhereru
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phone Notifications / Reminders Modal -->
+  <div id="notifModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-sheet glass-strong rounded-3xl w-full max-w-md flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200/70 flex items-center justify-between shrink-0 bg-gradient-to-r from-violet-50/70 via-fuchsia-50/60 to-transparent">
+        <h3 class="text-lg font-extrabold text-slate-900">Phone Notifications</h3>
+        <button type="button" data-close="notifModal" class="min-w-[40px] min-h-[40px] p-2 rounded-xl hover:bg-slate-200/60 text-slate-500 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto">
+        <div class="flex items-center justify-between p-3.5 rounded-2xl bg-violet-50/90 border border-violet-200/70 gap-3">
+          <div>
+            <p class="text-xs font-bold text-slate-700">Permission Status</p>
+            <p id="notifPermissionStatus" class="text-xs font-semibold text-violet-700">Checking...</p>
+          </div>
+          <button id="requestPermBtn" type="button" class="min-h-[40px] px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold shrink-0">Enable</button>
+        </div>
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <label class="text-sm font-semibold text-slate-700 flex items-center gap-2.5">
+              <input id="remCheckInEnabled" type="checkbox" class="w-4 h-4 accent-violet-600 rounded" />
+              Check-In Reminder
+            </label>
+            <input id="remCheckInTime" type="time" value="05:45" class="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-sm" />
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <label class="text-sm font-semibold text-slate-700 flex items-center gap-2.5">
+              <input id="remCheckOutEnabled" type="checkbox" class="w-4 h-4 accent-violet-600 rounded" />
+              Check-Out Reminder
+            </label>
+            <input id="remCheckOutTime" type="time" value="17:30" class="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button id="testNotifBtn" type="button" class="flex-1 min-h-[44px] py-2.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-800 text-xs font-bold">Send Test Notification</button>
+          <button id="saveRemBtn" type="button" class="flex-1 min-h-[44px] py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white text-xs font-bold shadow-md">Save Reminders</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export PDF & Share Modal -->
+  <div id="exportModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-sheet glass-strong rounded-3xl w-full max-w-lg flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200/70 flex items-center justify-between shrink-0 bg-gradient-to-r from-rose-50/70 via-pink-50/60 to-transparent">
+        <h3 class="text-lg font-extrabold text-slate-900">Export PDF &amp; Share</h3>
+        <button type="button" data-close="exportModal" class="min-w-[40px] min-h-[40px] p-2 rounded-xl hover:bg-slate-200/60 text-slate-500 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Month</label>
+            <input id="exportMonth" type="month" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Status</label>
+            <select id="exportStatus" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm">
+              <option value="">All Statuses</option>
+              <option value="Present">Present</option>
+              <option value="Late">Late</option>
+              <option value="Half-Day">Half-Day</option>
+              <option value="Absent">Absent</option>
+              <option value="Leave">Leave</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">From Date (optional)</label>
+            <input id="exportFrom" type="date" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">To Date (optional)</label>
+            <input id="exportTo" type="date" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Shift</label>
+          <select id="exportShift" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm">
+            <option value="">All Shifts</option>
+            <option value="Day">Day Shift</option>
+            <option value="Night">Night Shift</option>
+          </select>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-gradient-to-r from-indigo-50 via-violet-50 to-fuchsia-50 border border-indigo-200/70 grid grid-cols-3 gap-2 text-center">
+          <div>
+            <p class="text-[11px] font-bold text-indigo-600 uppercase">Entries</p>
+            <p id="expEntries" class="text-lg font-extrabold text-slate-900">0</p>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold text-indigo-600 uppercase">Total Hrs</p>
+            <p id="expTotalHrs" class="text-lg font-extrabold text-slate-900">0.00</p>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold text-indigo-600 uppercase">Overtime</p>
+            <p id="expOvertimeHrs" class="text-lg font-extrabold text-slate-900">0.00</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <button id="downloadPdfBtn" type="button" class="flex-1 min-h-[46px] py-3 rounded-xl bg-gradient-to-r from-rose-500 via-pink-600 to-orange-500 hover:from-rose-400 hover:to-orange-400 text-white text-sm font-bold shadow-md">Download PDF</button>
+          <button id="sharePdfBtn" type="button" class="flex-1 min-h-[46px] py-3 rounded-xl bg-gradient-to-r from-violet-600 to-sky-600 hover:from-violet-500 hover:to-sky-500 text-white text-sm font-bold shadow-md flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+            Share PDF
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container (Safe-top aware on mobile & tablet) -->
+  <div id="toastContainer" class="fixed left-3 right-3 sm:left-auto sm:right-4 z-[70] space-y-2 pointer-events-none flex flex-col items-center sm:items-end" style="top: calc(var(--header-height) + var(--safe-top) + 0.5rem);"></div>
+
+  <!-- Draw Signature Popup Modal -->
+  <div id="drawSigModal" class="hidden fixed inset-0 z-[60] modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-sheet glass-strong rounded-3xl w-full max-w-md flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200/70 flex items-center justify-between shrink-0 bg-gradient-to-r from-emerald-50/70 via-teal-50/60 to-transparent">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Create Signature</h3>
+          <p class="text-xs text-slate-500">Draw your signature below with finger, stylus, or mouse</p>
+        </div>
+        <button type="button" data-close="drawSigModal" class="min-w-[40px] min-h-[40px] p-2 rounded-xl hover:bg-slate-200/60 text-slate-500 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto">
+        <div class="rounded-2xl border-2 border-dashed border-emerald-300 bg-white overflow-hidden touch-none">
+          <canvas id="sigCanvas" class="w-full h-44 block cursor-crosshair"></canvas>
+        </div>
+        <div class="flex gap-2">
+          <button id="clearSigCanvasBtn" type="button" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Clear</button>
+          <button type="button" data-close="drawSigModal" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">Cancel</button>
+          <button id="saveDrawnSigBtn" type="button" class="flex-1 min-h-[44px] py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-md">Save Signature</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'my_attendance_records_v2';
+    const SETTINGS_KEY = 'my_attendance_settings_v2';
+    const REMINDERS_KEY = 'my_attendance_reminders_v2';
+    const LIVE_KEY = 'my_attendance_live_v2';
+    const SALARY_KEY = 'my_attendance_salary_v2';
+    const LINK_KEY = 'my_attendance_link_url_v1';
+    const DEFAULT_LINK_URL = 'https://script.google.com/macros/s/AKfycbzYh7rhzq8FWOkko3EaqJ5VnnfXRetBzo6XwJCqvfnthfOQv1OVACovmaK7Fan21gEp7A/exec?token=ISL039emploee';
+
+    const PL_MONTHS = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'];
+    const EN_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const EN_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+    let records = [];
+    let settings = { userName: 'MD Saiful Islam', employeeId: '', location: '', stdHours: 8, signatureData: '', devPhotoData: '' };
+    let reminders = { checkInEnabled: false, checkInTime: '05:45', checkOutEnabled: false, checkOutTime: '17:30', lastFired: '' };
+    let liveSession = null;
+    let salaryData = { hourlyRate: '', totalHours: '', pit2: '', houseRent: '', busDeduction: '' };
+    let savedLinkUrl = '';
+    let currentView = window.innerWidth < 768 ? 'cards' : 'table';
+    let currentPage = 'attendance';
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function currentMonthISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+    function toMinutes(t) {
+      if (!t || !t.includes(':')) return null;
+      const [h, m] = t.split(':').map(Number);
+      return h * 60 + m;
+    }
+    function detectShift(checkIn, checkOut) {
+      const inMin = toMinutes(checkIn);
+      const outMin = toMinutes(checkOut);
+      if (inMin === null) return 'Day';
+      if (inMin >= 16 * 60 || inMin < 5 * 60) return 'Night';
+      if (outMin !== null && outMin < inMin) return 'Night';
+      return 'Day';
+    }
+    function calcHours(checkIn, checkOut, breakMin = 0, status = 'Present') {
+      if (status === 'Absent' || status === 'Leave') return { totalHrs: 0, overtimeHrs: 0, regularHrs: 0 };
+      const inMin = toMinutes(checkIn);
+      const outMin = toMinutes(checkOut);
+      if (inMin === null || outMin === null) return { totalHrs: 0, overtimeHrs: 0, regularHrs: 0 };
+      let diff = outMin - inMin;
+      if (diff <= 0) diff += 24 * 60;
+      const netMin = Math.max(0, diff - (Number(breakMin) || 0));
+      const totalHrs = +(netMin / 60).toFixed(2);
+      const std = Number(settings.stdHours) || 8;
+      const regularHrs = +Math.min(totalHrs, std).toFixed(2);
+      const overtimeHrs = +Math.max(0, totalHrs - std).toFixed(2);
+      return { totalHrs, regularHrs, overtimeHrs };
+    }
+    function formatDateDMY(iso) {
+      if (!iso) return '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+    function getDayName(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return EN_DAYS[new Date(y, m - 1, d).getDay()];
+    }
+    function showToast(msg, type = 'info') {
+      const el = document.createElement('div');
+      const colors = type === 'success'
+        ? 'bg-gradient-to-r from-emerald-500 to-teal-600 border-emerald-300/60'
+        : type === 'error'
+          ? 'bg-gradient-to-r from-rose-500 to-pink-600 border-rose-300/60'
+          : 'bg-gradient-to-r from-violet-600 to-fuchsia-600 border-violet-300/60';
+      const icon = type === 'success'
+        ? '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>'
+        : type === 'error'
+          ? '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
+          : '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
+      el.className = `${colors} text-white px-4 py-2.5 rounded-2xl shadow-xl border backdrop-blur-md text-sm font-semibold pointer-events-auto transition-all duration-300 flex items-center gap-2 max-w-sm`;
+      el.innerHTML = `${icon}<span></span>`;
+      el.querySelector('span').textContent = msg;
+      document.getElementById('toastContainer').appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(-6px)'; setTimeout(() => el.remove(), 300); }, 2800);
+    }
+    function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
+
+    // Android hardware/gesture back handler
+    window.handleAndroidBack = function() {
+      const openModals = Array.from(document.querySelectorAll('.modal-backdrop:not(.hidden)'));
+      if (openModals.length > 0) {
+        openModals[openModals.length - 1].classList.add('hidden');
+        return true;
+      }
+      if (currentPage !== 'attendance') {
+        switchPage('attendance');
+        return true;
+      }
+      return false;
+    };
+
+    function loadData() {
+      try {
+        const s = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+        if (s) settings = { userName: s.userName || 'MD Saiful Islam', employeeId: s.employeeId || '', location: s.location || '', stdHours: s.stdHours || 8, signatureData: s.signatureData || '', devPhotoData: s.devPhotoData || '' };
+        const r = JSON.parse(localStorage.getItem(REMINDERS_KEY));
+        if (r) reminders = { ...reminders, ...r };
+        liveSession = JSON.parse(localStorage.getItem(LIVE_KEY)) || null;
+        const recs = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (Array.isArray(recs)) records = recs;
+        else seedSampleData();
+        const sal = JSON.parse(localStorage.getItem(SALARY_KEY));
+        if (sal) salaryData = { ...salaryData, ...sal };
+        const storedLink = localStorage.getItem(LINK_KEY);
+        savedLinkUrl = storedLink === null ? DEFAULT_LINK_URL : storedLink;
+      } catch {
+        seedSampleData();
+        savedLinkUrl = DEFAULT_LINK_URL;
+      }
+    }
+    function saveSalary() { localStorage.setItem(SALARY_KEY, JSON.stringify(salaryData)); }
+
+    function switchPage(page) {
+      currentPage = page;
+      const isAtt = page === 'attendance';
+      const isSal = page === 'salary';
+      const isLink = page === 'link';
+      document.getElementById('dashboardSection').classList.toggle('hidden', !isAtt);
+      const kpiSection = document.getElementById('kpiTotalHrs')?.closest('section');
+      if (kpiSection) kpiSection.classList.toggle('hidden', !isAtt);
+      document.getElementById('logSection').classList.toggle('hidden', !isAtt);
+      document.getElementById('salarySection').classList.toggle('hidden', !isSal);
+      document.getElementById('linkSection')?.classList.toggle('hidden', !isLink);
+      document.querySelectorAll('.page-nav-btn').forEach(btn => {
+        const active = btn.dataset.page === page;
+        btn.className = `page-nav-btn flex flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] leading-tight transition ${
+          active
+            ? 'bg-gradient-to-r from-violet-600/15 via-fuchsia-500/15 to-pink-500/15 text-violet-700 border border-violet-300/60 font-extrabold shadow-sm'
+            : 'text-slate-600 hover:text-violet-700 hover:bg-white/60 border border-transparent font-semibold'
+        }`;
+      });
+      if (isSal) updateSalaryCalc();
+      if (isLink) renderLinkAttendance();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function normalizeUrl(raw) {
+      const trimmed = (raw || '').trim();
+      if (!trimmed) return '';
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return `https://${trimmed}`;
+    }
+
+    function renderLinkAttendance() {
+      const input = document.getElementById('linkUrlInput');
+      const toolbar = document.getElementById('linkToolbar');
+      const currentEl = document.getElementById('linkCurrentUrl');
+      const openExt = document.getElementById('openLinkExternal');
+      const empty = document.getElementById('linkEmptyState');
+      const frame = document.getElementById('linkWebFrame');
+      if (!input || !frame) return;
+
+      input.value = savedLinkUrl;
+      if (savedLinkUrl) {
+        toolbar.classList.remove('hidden');
+        empty.classList.add('hidden');
+        frame.classList.remove('hidden');
+        currentEl.textContent = savedLinkUrl;
+        openExt.href = savedLinkUrl;
+        if (frame.getAttribute('src') !== savedLinkUrl) {
+          frame.setAttribute('src', savedLinkUrl);
+        }
+      } else {
+        toolbar.classList.add('hidden');
+        empty.classList.remove('hidden');
+        frame.classList.add('hidden');
+        frame.setAttribute('src', 'about:blank');
+      }
+    }
+
+    function updateSalaryCalc() {
+      const rate = parseFloat(document.getElementById('salHourlyRate').value) || 0;
+      const hrs = parseFloat(document.getElementById('salTotalHours').value) || 0;
+      const pit2 = parseFloat(document.getElementById('salPit2').value) || 0;
+      const rent = parseFloat(document.getElementById('salHouseRent').value) || 0;
+      const bus = parseFloat(document.getElementById('salBusDeduction').value) || 0;
+      const gross = rate * hrs;
+      const totalDed = rent + bus;
+      const net = gross + pit2 - totalDed;
+
+      document.getElementById('salGross').textContent = gross.toFixed(2);
+      document.getElementById('salOutPit2').textContent = `+${pit2.toFixed(2)}`;
+      document.getElementById('salOutRent').textContent = `-${rent.toFixed(2)}`;
+      document.getElementById('salOutBus').textContent = `-${bus.toFixed(2)}`;
+      document.getElementById('salTotalDed').textContent = `-${totalDed.toFixed(2)}`;
+      document.getElementById('salNetTotal').textContent = net.toFixed(2);
+      document.getElementById('salHeroNet').textContent = net.toFixed(2);
+
+      salaryData = {
+        hourlyRate: document.getElementById('salHourlyRate').value,
+        totalHours: document.getElementById('salTotalHours').value,
+        pit2: document.getElementById('salPit2').value,
+        houseRent: document.getElementById('salHouseRent').value,
+        busDeduction: document.getElementById('salBusDeduction').value
+      };
+      saveSalary();
+    }
+    function saveRecords() { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); }
+    function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
+    function saveReminders() { localStorage.setItem(REMINDERS_KEY, JSON.stringify(reminders)); }
+    function saveLive() {
+      if (liveSession) localStorage.setItem(LIVE_KEY, JSON.stringify(liveSession));
+      else localStorage.removeItem(LIVE_KEY);
+    }
+
+    function seedSampleData() {
+      const m = currentMonthISO();
+      records = [
+        { id: '1', date: `${m}-01`, status: 'Present', checkIn: '06:00', checkOut: '17:45', breakMin: 45, notes: '' },
+        { id: '2', date: `${m}-02`, status: 'Present', checkIn: '06:00', checkOut: '17:45', breakMin: 45, notes: '' },
+        { id: '3', date: `${m}-03`, status: 'Present', checkIn: '18:00', checkOut: '05:45', breakMin: 45, notes: 'Night shift' },
+        { id: '4', date: `${m}-04`, status: 'Late', checkIn: '06:30', checkOut: '17:45', breakMin: 45, notes: '' },
+        { id: '5', date: `${m}-05`, status: 'Leave', checkIn: '', checkOut: '', breakMin: 0, notes: 'Approved leave' }
+      ];
+      saveRecords();
+    }
+
+    function getFilteredRecords(opts = {}) {
+      const month = opts.month !== undefined ? opts.month : document.getElementById('filterMonth').value;
+      const date = opts.date !== undefined ? opts.date : document.getElementById('filterDate').value;
+      const status = opts.status !== undefined ? opts.status : document.getElementById('filterStatus').value;
+      const shift = opts.shift !== undefined ? opts.shift : document.getElementById('filterShift').value;
+      const from = opts.from || '';
+      const to = opts.to || '';
+      const q = (opts.search !== undefined ? opts.search : document.getElementById('searchInput').value).trim().toLowerCase();
+
+      return records
+        .filter(r => {
+          if (date) return r.date === date;
+          if (from && r.date < from) return false;
+          if (to && r.date > to) return false;
+          if (!from && !to && month && !r.date.startsWith(month)) return false;
+          return true;
+        })
+        .filter(r => !status || r.status === status)
+        .filter(r => !shift || detectShift(r.checkIn, r.checkOut) === shift)
+        .filter(r => {
+          if (!q) return true;
+          const day = getDayName(r.date).toLowerCase();
+          const dmy = formatDateDMY(r.date).toLowerCase();
+          const sh = detectShift(r.checkIn, r.checkOut).toLowerCase();
+          return [r.date, dmy, day, r.status, r.checkIn, r.checkOut, r.notes, sh].join(' ').toLowerCase().includes(q);
+        })
+        .sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function computeSummary(list) {
+      let totalHrs = 0, regularHrs = 0, overtimeHrs = 0;
+      list.forEach(r => {
+        const c = calcHours(r.checkIn, r.checkOut, r.breakMin, r.status);
+        totalHrs += c.totalHrs;
+        regularHrs += c.regularHrs;
+        overtimeHrs += c.overtimeHrs;
+      });
+      return { daysLogged: list.length, totalHrs, regularHrs, overtimeHrs };
+    }
+
+    function updateClearButtonVisibility() {
+      const m = document.getElementById('filterMonth').value;
+      const d = document.getElementById('filterDate').value;
+      const s = document.getElementById('filterStatus').value;
+      const sh = document.getElementById('filterShift').value;
+      const q = document.getElementById('searchInput').value.trim();
+      const hasFilter = (m && m !== currentMonthISO()) || d || s || sh || q;
+      document.getElementById('clearFiltersWrap').classList.toggle('hidden', !hasFilter);
+    }
+
+    function statusBadge(status) {
+      const map = {
+        Present: 'bg-emerald-100/90 text-emerald-700 border-emerald-200',
+        Late: 'bg-amber-100/90 text-amber-700 border-amber-200',
+        Absent: 'bg-rose-100/90 text-rose-700 border-rose-200',
+        Leave: 'bg-sky-100/90 text-sky-700 border-sky-200',
+        'Half-Day': 'bg-violet-100/90 text-violet-700 border-violet-200'
+      };
+      return `<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${map[status] || 'bg-slate-100 text-slate-700 border-slate-200'}">${status}</span>`;
+    }
+    function shiftBadge(shift) {
+      return shift === 'Night'
+        ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100/90 text-indigo-700 border border-indigo-200">Night</span>`
+        : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100/90 text-amber-700 border border-amber-200">Day</span>`;
+    }
+
+    function renderAll() {
+      const nameEl = document.getElementById('headerUserName');
+      if (nameEl) nameEl.textContent = settings.userName || 'MD Saiful Islam';
+      const metaEl = document.getElementById('headerUserMeta');
+      if (metaEl) {
+        const metaParts = [settings.employeeId, settings.location].filter(Boolean);
+        metaEl.textContent = metaParts.length ? `• ${metaParts.join(' · ')}` : '';
+      }
+      updateClearButtonVisibility();
+
+      const filtered = getFilteredRecords();
+      const sum = computeSummary(filtered);
+      document.getElementById('kpiTotalHrs').textContent = sum.totalHrs.toFixed(2);
+      document.getElementById('kpiRegularHrs').textContent = sum.regularHrs.toFixed(2);
+      document.getElementById('kpiOvertimeHrs').textContent = sum.overtimeHrs.toFixed(2);
+      document.getElementById('kpiDaysLogged').textContent = sum.daysLogged;
+
+      document.getElementById('tableView').classList.toggle('hidden', currentView !== 'table');
+      document.getElementById('cardsView').classList.toggle('hidden', currentView !== 'cards');
+      document.getElementById('calendarView').classList.toggle('hidden', currentView !== 'calendar');
+
+      document.querySelectorAll('.view-tab').forEach(btn => {
+        const active = btn.dataset.view === currentView;
+        btn.className = `view-tab min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 ${
+          active
+            ? 'bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-600 text-white shadow-md shadow-fuchsia-500/25'
+            : 'text-slate-600 hover:bg-white/80 hover:text-violet-700'
+        }`;
+      });
+
+      document.getElementById('emptyState').classList.toggle('hidden', currentView === 'calendar' || filtered.length > 0);
+
+      const tbody = document.getElementById('attendanceTableBody');
+      tbody.innerHTML = filtered.map((r, i) => {
+        const c = calcHours(r.checkIn, r.checkOut, r.breakMin, r.status);
+        const shift = detectShift(r.checkIn, r.checkOut);
+        return `
+          <tr class="${i % 2 === 0 ? 'bg-white/65' : 'bg-violet-50/45'} hover:bg-white/95 transition">
+            <td class="px-3.5 py-3 font-bold text-slate-800 border-r border-white/70 whitespace-nowrap">${formatDateDMY(r.date)}</td>
+            <td class="px-3.5 py-3 border-r border-white/70 whitespace-nowrap">
+              <div class="flex items-center gap-1.5"><span class="font-medium text-slate-700">${getDayName(r.date)}</span>${r.checkIn ? shiftBadge(shift) : ''}</div>
+            </td>
+            <td class="px-3.5 py-3 border-r border-white/70">${statusBadge(r.status)}</td>
+            <td class="px-3.5 py-3 font-mono text-xs font-semibold border-r border-white/70">${r.checkIn || '—'}</td>
+            <td class="px-3.5 py-3 font-mono text-xs font-semibold border-r border-white/70">${r.checkOut || '—'}</td>
+            <td class="px-3.5 py-3 text-xs border-r border-white/70">${r.breakMin ? r.breakMin + 'm' : '—'}</td>
+            <td class="px-3.5 py-3 font-bold text-orange-600 border-r border-white/70 tabular-nums">${c.overtimeHrs.toFixed(2)}</td>
+            <td class="px-3.5 py-3 font-extrabold text-violet-700 border-r border-white/70 tabular-nums">${c.totalHrs.toFixed(2)}</td>
+            <td class="px-3.5 py-3 border-r border-white/70 whitespace-nowrap">
+              <div class="flex items-center gap-1.5">
+                <button onclick="openEditEntry('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-700 text-xs font-bold transition">Edit</button>
+                <button onclick="deleteEntry('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold transition">Del</button>
+              </div>
+            </td>
+            <td class="px-3.5 py-3 text-xs text-slate-600 max-w-[180px] truncate">${r.notes || ''}</td>
+          </tr>`;
+      }).join('');
+
+      document.getElementById('attendanceTableFoot').innerHTML = filtered.length ? `
+        <tr>
+          <td colspan="6" class="px-3.5 py-3.5 text-right text-xs uppercase tracking-wider text-slate-700">Totals (${sum.daysLogged} entries)</td>
+          <td class="px-3.5 py-3.5 text-orange-700 tabular-nums">${sum.overtimeHrs.toFixed(2)}</td>
+          <td class="px-3.5 py-3.5 text-violet-800 tabular-nums">${sum.totalHrs.toFixed(2)}</td>
+          <td colspan="2"></td>
+        </tr>` : '';
+
+      const cardThemes = {
+        Present: 'bg-gradient-to-br from-emerald-50/90 via-teal-50/80 to-cyan-100/80 border-emerald-200/90 shadow-emerald-500/10',
+        Late: 'bg-gradient-to-br from-amber-50/90 via-orange-50/80 to-yellow-100/80 border-amber-200/90 shadow-amber-500/10',
+        Absent: 'bg-gradient-to-br from-rose-50/90 via-pink-50/80 to-red-100/80 border-rose-200/90 shadow-rose-500/10',
+        Leave: 'bg-gradient-to-br from-sky-50/90 via-blue-50/80 to-indigo-100/80 border-sky-200/90 shadow-sky-500/10',
+        'Half-Day': 'bg-gradient-to-br from-violet-50/90 via-fuchsia-50/80 to-purple-100/80 border-violet-200/90 shadow-violet-500/10'
+      };
+      document.getElementById('cardsView').innerHTML = filtered.map(r => {
+        const c = calcHours(r.checkIn, r.checkOut, r.breakMin, r.status);
+        const shift = detectShift(r.checkIn, r.checkOut);
+        const theme = cardThemes[r.status] || 'bg-white/80 border-white shadow-slate-500/10';
+        return `
+          <div class="rounded-2xl border p-4 backdrop-blur-md shadow-md space-y-3 transition hover:-translate-y-0.5 hover:shadow-lg ${theme}">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="font-extrabold text-slate-900">${formatDateDMY(r.date)}</p>
+                <p class="text-xs text-slate-600 flex items-center gap-1.5 mt-0.5">${getDayName(r.date)} ${r.checkIn ? shiftBadge(shift) : ''}</p>
+              </div>
+              ${statusBadge(r.status)}
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 text-center bg-white/75 backdrop-blur rounded-xl p-2 text-xs border border-white/90">
+              <div><span class="block text-[10px] font-semibold text-slate-500">In</span><strong class="tabular-nums">${r.checkIn || '—'}</strong></div>
+              <div><span class="block text-[10px] font-semibold text-slate-500">Out</span><strong class="tabular-nums">${r.checkOut || '—'}</strong></div>
+              <div><span class="block text-[10px] font-semibold text-slate-500">OT</span><strong class="text-orange-600 tabular-nums">${c.overtimeHrs.toFixed(1)}h</strong></div>
+              <div><span class="block text-[10px] font-semibold text-slate-500">Total</span><strong class="text-violet-700 tabular-nums">${c.totalHrs.toFixed(2)}h</strong></div>
+            </div>
+            ${r.notes ? `<p class="text-xs text-slate-600 truncate bg-white/55 px-2.5 py-1.5 rounded-lg border border-white/70">${r.notes}</p>` : ''}
+            <div class="flex gap-2">
+              <button onclick="openEditEntry('${r.id}')" class="flex-1 min-h-[40px] py-2 rounded-xl bg-white/85 hover:bg-white text-indigo-700 border border-indigo-200/80 text-xs font-bold shadow-sm active:scale-95 transition">Edit</button>
+              <button onclick="deleteEntry('${r.id}')" class="flex-1 min-h-[40px] py-2 rounded-xl bg-white/85 hover:bg-white text-rose-700 border border-rose-200/80 text-xs font-bold shadow-sm active:scale-95 transition">Delete</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const mVal = document.getElementById('filterMonth').value || currentMonthISO();
+      const [year, month] = mVal.split('-').map(Number);
+      document.getElementById('calendarMonthTitle').textContent = `${EN_MONTHS[month - 1]} ${year}`;
+      const firstDay = new Date(year, month - 1, 1).getDay();
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const tISO = todayISO();
+
+      const tiles = [];
+      for (let i = 0; i < firstDay; i++) tiles.push(`<div></div>`);
+      const styles = {
+        Present: 'bg-gradient-to-br from-emerald-50/95 to-teal-100/90 border-emerald-200 text-emerald-900',
+        Late: 'bg-gradient-to-br from-amber-50/95 to-orange-100/90 border-amber-200 text-amber-900',
+        Absent: 'bg-gradient-to-br from-rose-50/95 to-pink-100/90 border-rose-200 text-rose-900',
+        Leave: 'bg-gradient-to-br from-sky-50/95 to-blue-100/90 border-sky-200 text-sky-900',
+        'Half-Day': 'bg-gradient-to-br from-violet-50/95 to-fuchsia-100/90 border-violet-200 text-violet-900'
+      };
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const rec = records.find(r => r.date === iso);
+        const isToday = iso === tISO;
+        const c = rec ? calcHours(rec.checkIn, rec.checkOut, rec.breakMin, rec.status) : null;
+        tiles.push(`
+          <button type="button" onclick="handleCalendarDayClick('${iso}')"
+            class="min-h-[64px] sm:min-h-[84px] md:min-h-[92px] p-1.5 sm:p-2 rounded-xl sm:rounded-2xl border text-left flex flex-col justify-between transition active:scale-95 hover:-translate-y-0.5 hover:shadow-md ${rec ? styles[rec.status] : 'bg-white/75 border-white/90 text-slate-700 hover:bg-violet-50/80'} ${isToday ? 'ring-2 ring-fuchsia-500 shadow-md shadow-fuchsia-500/20' : ''}">
+            <span class="inline-flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6 rounded-lg text-[11px] sm:text-xs font-extrabold ${isToday ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white' : ''}">${d}</span>
+            ${rec ? `<div class="text-[9px] sm:text-xs font-bold leading-tight w-full"><div class="tabular-nums">${c.totalHrs.toFixed(1)}h</div><div class="opacity-75 truncate hidden sm:block">${rec.checkIn || rec.status}</div></div>` : `<span class="text-[9px] sm:text-[10px] font-semibold text-violet-500/80">+</span>`}
+          </button>`);
+      }
+      document.getElementById('calendarGrid').innerHTML = tiles.join('');
+    }
+
+    window.handleCalendarDayClick = function(iso) {
+      const existing = records.find(r => r.date === iso);
+      if (existing) openEditEntry(existing.id);
+      else openAddEntry(iso);
+    };
+
+    function updateEntryPreview() {
+      const inT = document.getElementById('entryCheckIn').value;
+      const outT = document.getElementById('entryCheckOut').value;
+      const brk = Number(document.getElementById('entryBreak').value) || 0;
+      const st = document.getElementById('entryStatus').value;
+      const c = calcHours(inT, outT, brk, st);
+      const shift = detectShift(inT, outT);
+      document.getElementById('previewTotalHrs').textContent = `${c.totalHrs.toFixed(2)} hrs`;
+      document.getElementById('previewOvertimeHrs').textContent = `${c.overtimeHrs.toFixed(2)} hrs`;
+      const badge = document.getElementById('previewShiftBadge');
+      badge.textContent = `${shift} Shift`;
+      badge.className = shift === 'Night' ? 'px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800' : 'px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+    }
+
+    window.openAddEntry = function(dateStr) {
+      document.getElementById('entryModalTitle').textContent = 'Add Attendance Entry';
+      document.getElementById('entryId').value = '';
+      document.getElementById('entryDate').value = dateStr || todayISO();
+      document.getElementById('entryStatus').value = 'Present';
+      document.getElementById('entryCheckIn').value = '06:00';
+      document.getElementById('entryCheckOut').value = '17:45';
+      document.getElementById('entryBreak').value = '45';
+      document.getElementById('entryNotes').value = '';
+      updateEntryPreview();
+      openModal('entryModal');
+    };
+
+    window.openEditEntry = function(id) {
+      const rec = records.find(r => r.id === id);
+      if (!rec) return;
+      document.getElementById('entryModalTitle').textContent = 'Edit Attendance Entry';
+      document.getElementById('entryId').value = rec.id;
+      document.getElementById('entryDate').value = rec.date;
+      document.getElementById('entryStatus').value = rec.status;
+      document.getElementById('entryCheckIn').value = rec.checkIn || '06:00';
+      document.getElementById('entryCheckOut').value = rec.checkOut || '17:45';
+      document.getElementById('entryBreak').value = rec.breakMin ?? 45;
+      document.getElementById('entryNotes').value = rec.notes || '';
+      updateEntryPreview();
+      openModal('entryModal');
+    };
+
+    window.deleteEntry = function(id) {
+      const rec = records.find(r => r.id === id);
+      if (!rec) return;
+      document.getElementById('deleteConfirmMsg').textContent = `Are you sure you want to delete the attendance record for ${formatDateDMY(rec.date)} (${getDayName(rec.date)})? This action cannot be undone.`;
+      document.getElementById('confirmDeleteBtn').onclick = () => {
+        records = records.filter(r => r.id !== id);
+        saveRecords();
+        closeModal('deleteConfirmModal');
+        renderAll();
+        showToast('Entry deleted', 'info');
+      };
+      openModal('deleteConfirmModal');
+    };
+
+    function updateClockAndTimer() {
+      const now = new Date();
+      document.getElementById('liveClock').textContent = now.toLocaleTimeString([], { hour12: false });
+      document.getElementById('liveDate').textContent = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+      const checkInBtn = document.getElementById('checkInBtn');
+      const breakBtn = document.getElementById('breakBtn');
+      const checkOutBtn = document.getElementById('checkOutBtn');
+      const statusText = document.getElementById('liveStatusText');
+      const statusDot = document.getElementById('liveStatusDot');
+      const elapsedEl = document.getElementById('liveElapsed');
+
+      if (!liveSession) {
+        checkInBtn.classList.remove('hidden');
+        breakBtn.classList.add('hidden');
+        checkOutBtn.classList.add('hidden');
+        statusText.textContent = 'Ready to Check In';
+        statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-300 ring-4 ring-amber-300/25';
+        elapsedEl.textContent = '00:00:00';
+        return;
+      }
+      checkInBtn.classList.add('hidden');
+      breakBtn.classList.remove('hidden');
+      checkOutBtn.classList.remove('hidden');
+      let breakMs = liveSession.totalBreakMs || 0;
+      if (liveSession.isOnBreak && liveSession.breakStartTs) breakMs += (Date.now() - liveSession.breakStartTs);
+      const activeMs = Math.max(0, Date.now() - liveSession.checkInTs - breakMs);
+      const hrs = Math.floor(activeMs / 3600000);
+      const mins = Math.floor((activeMs % 3600000) / 60000);
+      const secs = Math.floor((activeMs % 60000) / 1000);
+      elapsedEl.textContent = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      statusText.textContent = liveSession.isOnBreak ? 'On Break' : `Checked In at ${liveSession.checkInTime}`;
+      statusDot.className = liveSession.isOnBreak
+        ? 'w-2.5 h-2.5 rounded-full bg-amber-300 ring-4 ring-amber-300/30 animate-pulse'
+        : 'w-2.5 h-2.5 rounded-full bg-emerald-300 ring-4 ring-emerald-300/30 animate-pulse';
+      document.getElementById('breakBtnText').textContent = liveSession.isOnBreak ? 'Resume Work' : 'Start Break';
+    }
+
+    function startLiveCheckIn() {
+      const now = new Date();
+      const t = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      liveSession = { date: todayISO(), checkInTs: Date.now(), checkInTime: t, breakStartTs: null, totalBreakMs: 0, isOnBreak: false };
+      saveLive();
+      updateClockAndTimer();
+      showToast(`Checked in at ${t}`, 'success');
+    }
+
+    function isAndroidNotifSupported() {
+      return !!(window.AndroidBridge && typeof window.AndroidBridge.isNotificationSupported === 'function' && window.AndroidBridge.isNotificationSupported());
+    }
+
+    function syncAndroidReminders() {
+      if (window.AndroidBridge && typeof window.AndroidBridge.scheduleReminders === 'function') {
+        try {
+          window.AndroidBridge.scheduleReminders(
+            !!reminders.checkInEnabled,
+            reminders.checkInTime || '05:45',
+            !!reminders.checkOutEnabled,
+            reminders.checkOutTime || '17:30'
+          );
+        } catch (err) {
+          console.error('Failed to sync Android reminders:', err);
+        }
+      }
+    }
+
+    function updateNotifUI() {
+      const el = document.getElementById('notifPermissionStatus');
+      const btn = document.getElementById('requestPermBtn');
+      const dot = document.getElementById('notifDot');
+      const hasReminders = reminders.checkInEnabled || reminders.checkOutEnabled;
+      if (dot) dot.classList.toggle('hidden', !hasReminders);
+      if (!el) return;
+
+      if (isAndroidNotifSupported()) {
+        const status = window.AndroidBridge.getNotificationPermissionStatus();
+        el.textContent = status === 'granted'
+          ? 'Enabled (phone notifications active)'
+          : status === 'denied'
+            ? 'Disabled (tap Open Settings to allow)'
+            : 'Ready (tap Enable to allow)';
+        if (btn) {
+          btn.textContent = status === 'granted' ? 'Enabled' : status === 'denied' ? 'Open Settings' : 'Enable';
+          btn.className = status === 'granted'
+            ? 'min-h-[40px] px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shrink-0'
+            : 'min-h-[40px] px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold shrink-0';
+        }
+        return;
+      }
+
+      if (!('Notification' in window)) {
+        el.textContent = 'Not supported in this browser';
+        return;
+      }
+      el.textContent = Notification.permission === 'granted'
+        ? 'Granted (notifications enabled)'
+        : Notification.permission === 'denied'
+          ? 'Denied (enable in browser settings)'
+          : 'Default (tap Enable)';
+      if (btn) {
+        btn.textContent = Notification.permission === 'granted' ? 'Enabled' : 'Enable';
+      }
+    }
+
+    window.onAndroidNotificationPermissionResult = (status, showFeedback) => {
+      updateNotifUI();
+      if (showFeedback) {
+        showToast(
+          status === 'granted' ? 'Phone notifications enabled!' : 'Notification permission not granted',
+          status === 'granted' ? 'success' : 'info'
+        );
+      }
+    };
+
+    function updateExportPreview() {
+      const mVal = document.getElementById('exportMonth').value || currentMonthISO();
+      const from = document.getElementById('exportFrom').value;
+      const to = document.getElementById('exportTo').value;
+      const status = document.getElementById('exportStatus').value;
+      const shift = document.getElementById('exportShift').value;
+      const list = getFilteredRecords({ month: mVal, from, to, status, shift, search: '' });
+      const sum = computeSummary(list);
+      document.getElementById('expEntries').textContent = sum.daysLogged;
+      document.getElementById('expTotalHrs').textContent = sum.totalHrs.toFixed(2);
+      document.getElementById('expOvertimeHrs').textContent = sum.overtimeHrs.toFixed(2);
+      return { list, sum };
+    }
+
+    function buildPdfDoc() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+      const mVal = document.getElementById('exportMonth').value || currentMonthISO();
+      const [year, month] = mVal.split('-').map(Number);
+      const { list, sum } = updateExportPreview();
+
+      doc.setFontSize(11.5);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Miesieczna ewidencja czasu pracy / Monthly working time records', 297.5, 28, { align: 'center' });
+
+      const headerBody = [
+        [
+          { content: 'Miesiac/Month', styles: { fontStyle: 'bold', fontSize: 7.5, cellWidth: 68 } },
+          { content: `${PL_MONTHS[month - 1]} ${year} / ${EN_MONTHS[month - 1]} ${year}`, colSpan: 6, styles: { halign: 'center', fontStyle: 'bold', fontSize: 9.5 } }
+        ],
+        [
+          { content: 'Nazwisko i imie/\nSurname and name', styles: { fontStyle: 'bold', fontSize: 7, cellWidth: 68 } },
+          { content: (settings.userName || 'MD SAIFUL ISLAM').toUpperCase() + (settings.employeeId ? `  (ID: ${settings.employeeId})` : '') + (settings.location ? `  |  ${settings.location}` : ''), colSpan: 6, styles: { halign: 'center', fontStyle: 'bold', fontSize: 8.5 } }
+        ]
+      ];
+
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const rows = [];
+      const rowHasWork = [];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const rec = list.find(r => r.date === iso);
+        if (!rec || rec.status === 'Absent' || rec.status === 'Leave') {
+          rows.push([formatDateDMY(iso), getDayName(iso), rec ? rec.status : 'off', '', '', '', '']);
+          rowHasWork.push(false);
+        } else {
+          const c = calcHours(rec.checkIn, rec.checkOut, rec.breakMin, rec.status);
+          rows.push([formatDateDMY(iso), getDayName(iso), rec.checkIn || '', rec.checkOut || '', c.totalHrs.toFixed(0), '', '']);
+          rowHasWork.push(true);
+        }
+      }
+      rows.push([
+        { content: 'Calkowite godziny pracy / Total Working Hours', colSpan: 4, styles: { fillColor: [155, 194, 230], fontStyle: 'bold', halign: 'center' } },
+        { content: sum.totalHrs.toFixed(0), styles: { fillColor: [155, 194, 230], fontStyle: 'bold', halign: 'center' } },
+        { content: '', colSpan: 2, styles: { fillColor: [155, 194, 230] } }
+      ]);
+
+      doc.autoTable({
+        startY: 38,
+        margin: { top: 38, right: 20, bottom: 24, left: 20 },
+        theme: 'grid',
+        rowPageBreak: 'avoid',
+        showHead: 'firstPage',
+        styles: { lineColor: [0, 0, 0], lineWidth: 0.5, fontSize: 7.5, textColor: [0, 0, 0], cellPadding: 2.5, minCellHeight: 19, valign: 'middle' },
+        head: [[
+          'Data/Date',
+          'Dni/Days',
+          'Godzina rozpoczecia\npracy/Work start time',
+          'Godzina zakonczenia\npracy/Work end time',
+          'Ilosc godzin/\nNumber of hours',
+          "Podpis zleceniobiorcy\nContractor's signature",
+          "Podpis kierownika/\nManager's signature"
+        ]],
+        body: [...headerBody, ...rows],
+        headStyles: { fillColor: [255, 255, 255], textColor: [0, 0, 0], fontStyle: 'bold', fontSize: 6.8, halign: 'center', minCellHeight: 24 },
+        didDrawCell: function (data) {
+          if (data.section === 'body' && data.column.index === 5 && settings.signatureData) {
+            const workIdx = data.row.index - headerBody.length;
+            if (workIdx >= 0 && workIdx < rowHasWork.length && rowHasWork[workIdx]) {
+              const pad = 1.5;
+              const imgW = Math.max(4, data.cell.width - pad * 2);
+              const imgH = Math.max(4, data.cell.height - pad * 2);
+              try {
+                const fmt = settings.signatureData.includes('image/jpeg') ? 'JPEG' : settings.signatureData.includes('image/webp') ? 'WEBP' : 'PNG';
+                doc.addImage(settings.signatureData, fmt, data.cell.x + pad, data.cell.y + pad, imgW, imgH, undefined, 'FAST');
+              } catch (e) {
+                // Ignore invalid signature image data
+              }
+            }
+          }
+        }
+      });
+
+      return { doc, fileName: `Attendance_${mVal}.pdf`, mVal, sum };
+    }
+
+    function exportPDF() {
+      const { doc, fileName } = buildPdfDoc();
+      if (window.AndroidBridge && typeof window.AndroidBridge.saveBase64File === 'function') {
+        const b64 = (doc.output('datauristring').split(',')[1]) || '';
+        window.AndroidBridge.saveBase64File(b64, fileName, 'application/pdf');
+        showToast('PDF saved to Downloads!', 'success');
+        return;
+      }
+      doc.save(fileName);
+      showToast('PDF downloaded!', 'success');
+    }
+
+    async function sharePDF() {
+      const { doc, fileName, mVal, sum } = buildPdfDoc();
+      const title = `My Attendance - ${mVal}`;
+      const text = `Attendance Report (${mVal})\nName: ${settings.userName || 'MD Saiful Islam'}\nTotal Hours: ${sum.totalHrs.toFixed(2)} hrs | Overtime: ${sum.overtimeHrs.toFixed(2)} hrs`;
+
+      if (window.AndroidBridge && typeof window.AndroidBridge.shareBase64File === 'function') {
+        const b64 = (doc.output('datauristring').split(',')[1]) || '';
+        window.AndroidBridge.shareBase64File(b64, fileName, 'application/pdf', title, text);
+        return;
+      }
+
+      const blob = doc.output('blob');
+      const file = new File([blob], fileName, { type: 'application/pdf' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ title, text, files: [file] });
+          showToast('PDF shared!', 'success');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, text });
+          doc.save(fileName);
+          showToast('PDF downloaded to attach in your app', 'info');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      doc.save(fileName);
+      showToast('Direct sharing not supported here — PDF downloaded instead!', 'info');
+    }
+
+    function exportCSV() {
+      const list = getFilteredRecords();
+      const header = ['Date', 'Day', 'Shift', 'Status', 'Check In', 'Check Out', 'Break (min)', 'Overtime', 'Total Hrs', 'Notes'];
+      const rows = list.map(r => {
+        const c = calcHours(r.checkIn, r.checkOut, r.breakMin, r.status);
+        return [r.date, getDayName(r.date), detectShift(r.checkIn, r.checkOut), r.status, r.checkIn, r.checkOut, r.breakMin, c.overtimeHrs.toFixed(2), c.totalHrs.toFixed(2), `"${(r.notes || '').replace(/"/g, '""')}"`].join(',');
+      });
+      const csvContent = [header.join(','), ...rows].join('\n');
+      const fileName = `Attendance_${document.getElementById('filterMonth').value || 'export'}.csv`;
+      if (window.AndroidBridge && typeof window.AndroidBridge.saveTextFile === 'function') {
+        window.AndroidBridge.saveTextFile(csvContent, fileName, 'text/csv');
+        showToast('CSV saved to Downloads!', 'success');
+        return;
+      }
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      a.click();
+      showToast('CSV exported!', 'success');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      document.getElementById('filterMonth').value = currentMonthISO();
+      document.getElementById('exportMonth').value = currentMonthISO();
+
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.close));
+      });
+      document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+        backdrop.addEventListener('click', e => {
+          if (e.target === backdrop) backdrop.classList.add('hidden');
+        });
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach(m => m.classList.add('hidden'));
+        }
+      });
+
+      document.getElementById('checkInBtn').addEventListener('click', () => {
+        const t = todayISO();
+        const existing = records.find(r => r.date === t);
+        if (existing) {
+          document.getElementById('alreadyRecordedMsg').textContent = `Data for today (${formatDateDMY(t)}) is already recorded (${existing.checkIn || existing.status} – ${existing.checkOut || ''}). Choose to modify the existing entry, start a new entry, or cancel.`;
+          document.getElementById('modifyExistingBtn').onclick = () => { closeModal('alreadyRecordedModal'); openEditEntry(existing.id); };
+          document.getElementById('startNewEntryBtn').onclick = () => { closeModal('alreadyRecordedModal'); startLiveCheckIn(); };
+          openModal('alreadyRecordedModal');
+        } else {
+          startLiveCheckIn();
+        }
+      });
+      document.getElementById('breakBtn').addEventListener('click', () => {
+        if (!liveSession) return;
+        if (liveSession.isOnBreak) {
+          liveSession.totalBreakMs += (Date.now() - liveSession.breakStartTs);
+          liveSession.breakStartTs = null;
+          liveSession.isOnBreak = false;
+        } else {
+          liveSession.breakStartTs = Date.now();
+          liveSession.isOnBreak = true;
+        }
+        saveLive();
+        updateClockAndTimer();
+      });
+      document.getElementById('checkOutBtn').addEventListener('click', () => {
+        if (!liveSession) return;
+        const now = new Date();
+        const outTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        let breakMs = liveSession.totalBreakMs || 0;
+        if (liveSession.isOnBreak && liveSession.breakStartTs) breakMs += (Date.now() - liveSession.breakStartTs);
+        records.push({
+          id: String(Date.now()),
+          date: liveSession.date,
+          status: 'Present',
+          checkIn: liveSession.checkInTime,
+          checkOut: outTime,
+          breakMin: Math.round(breakMs / 60000),
+          notes: ''
+        });
+        saveRecords();
+        liveSession = null;
+        saveLive();
+        updateClockAndTimer();
+        renderAll();
+        showToast(`Checked out at ${outTime}`, 'success');
+      });
+
+      ['filterMonth', 'filterDate', 'filterStatus', 'filterShift', 'searchInput'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderAll);
+        document.getElementById(id).addEventListener('change', renderAll);
+      });
+      document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+        document.getElementById('filterMonth').value = currentMonthISO();
+        document.getElementById('filterDate').value = '';
+        document.getElementById('filterStatus').value = '';
+        document.getElementById('filterShift').value = '';
+        document.getElementById('searchInput').value = '';
+        renderAll();
+      });
+
+      document.querySelectorAll('.view-tab').forEach(btn => {
+        btn.addEventListener('click', () => { currentView = btn.dataset.view; renderAll(); });
+      });
+
+      document.getElementById('addEntryBtn').addEventListener('click', () => openAddEntry());
+      ['entryCheckIn', 'entryCheckOut', 'entryBreak', 'entryStatus'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateEntryPreview);
+        document.getElementById(id).addEventListener('change', updateEntryPreview);
+      });
+      document.querySelectorAll('.preset-in').forEach(b => b.addEventListener('click', () => { document.getElementById('entryCheckIn').value = b.dataset.checkin; updateEntryPreview(); }));
+      document.querySelectorAll('.preset-out').forEach(b => b.addEventListener('click', () => { document.getElementById('entryCheckOut').value = b.dataset.checkout; updateEntryPreview(); }));
+      document.querySelectorAll('.preset-break').forEach(b => b.addEventListener('click', () => { document.getElementById('entryBreak').value = b.dataset.break; updateEntryPreview(); }));
+      const commitEntrySave = (entry, id) => {
+        if (id) records = records.map(r => r.id === id ? entry : r);
+        else records.push(entry);
+        saveRecords();
+        closeModal('over12HoursModal');
+        closeModal('entryModal');
+        renderAll();
+        showToast(id ? 'Entry updated!' : 'Entry added!', 'success');
+      };
+
+      document.getElementById('entryForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('entryId').value;
+        const entry = {
+          id: id || String(Date.now()),
+          date: document.getElementById('entryDate').value,
+          status: document.getElementById('entryStatus').value,
+          checkIn: document.getElementById('entryCheckIn').value,
+          checkOut: document.getElementById('entryCheckOut').value,
+          breakMin: Number(document.getElementById('entryBreak').value) || 0,
+          notes: document.getElementById('entryNotes').value.trim()
+        };
+        const calc = calcHours(entry.checkIn, entry.checkOut, entry.breakMin, entry.status);
+        if (calc.totalHrs > 12) {
+          document.getElementById('over12HoursMsg').textContent = `This entry calculates to ${calc.totalHrs.toFixed(2)} hours, which is more than the 12-hour daily limit. Please modify the times or break duration.`;
+          document.getElementById('modifyOver12Btn').onclick = () => closeModal('over12HoursModal');
+          document.getElementById('saveOver12AnywayBtn').onclick = () => commitEntrySave(entry, id);
+          openModal('over12HoursModal');
+          return;
+        }
+        commitEntrySave(entry, id);
+      });
+
+      const updateSettingsUI = () => {
+        const name = settings.userName || 'MD Saiful Islam';
+        const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'MS';
+        document.getElementById('profileAvatar').textContent = initials;
+        document.getElementById('profileCardName').textContent = name;
+        document.getElementById('profileCardId').textContent = settings.employeeId || 'Not set';
+        document.getElementById('profileCardLocation').textContent = settings.location || 'Not set';
+        document.getElementById('profileCardStd').textContent = `${settings.stdHours || 8} hrs`;
+        document.getElementById('profileCardCount').textContent = records.length;
+
+        const img = document.getElementById('signaturePreviewImg');
+        const ph = document.getElementById('signaturePlaceholder');
+        if (settings.signatureData) {
+          img.src = settings.signatureData;
+          img.classList.remove('hidden');
+          ph.classList.add('hidden');
+        } else {
+          img.src = '';
+          img.classList.add('hidden');
+          ph.classList.remove('hidden');
+        }
+      };
+
+      const openSettings = () => {
+        document.getElementById('settingUserName').value = settings.userName || 'MD Saiful Islam';
+        document.getElementById('settingEmployeeId').value = settings.employeeId || '';
+        document.getElementById('settingLocation').value = settings.location || '';
+        document.getElementById('settingStdHours').value = settings.stdHours || 8;
+        updateSettingsUI();
+        openModal('settingsModal');
+      };
+      document.getElementById('openSettingsBtn').addEventListener('click', openSettings);
+      document.getElementById('editNameBtn').addEventListener('click', openSettings);
+      document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+        settings.userName = document.getElementById('settingUserName').value.trim() || 'MD Saiful Islam';
+        settings.employeeId = document.getElementById('settingEmployeeId').value.trim();
+        settings.location = document.getElementById('settingLocation').value.trim();
+        settings.stdHours = Math.max(1, parseFloat(document.getElementById('settingStdHours').value) || 8);
+        saveSettings();
+        updateSettingsUI();
+        renderAll();
+        showToast('Profile saved!', 'success');
+      });
+
+      const setSigTab = (tab) => {
+        const isUpload = tab === 'upload';
+        document.getElementById('sigTabUpload').className = `sig-tab py-1.5 rounded-lg text-xs font-bold transition ${isUpload ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+        document.getElementById('sigTabCreate').className = `sig-tab py-1.5 rounded-lg text-xs font-bold transition ${!isUpload ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+        document.getElementById('sigUploadAction').classList.toggle('hidden', !isUpload);
+        document.getElementById('openDrawSigBtn').classList.toggle('hidden', isUpload);
+      };
+      document.getElementById('sigTabUpload').addEventListener('click', () => setSigTab('upload'));
+      document.getElementById('sigTabCreate').addEventListener('click', () => setSigTab('create'));
+
+      document.getElementById('signatureFileInput').addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          settings.signatureData = String(reader.result);
+          saveSettings();
+          updateSettingsUI();
+          showToast('Signature uploaded for PDF!', 'success');
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+
+      const sigCanvas = document.getElementById('sigCanvas');
+      const sigCtx = sigCanvas.getContext('2d');
+      let isDrawingSig = false;
+      let hasDrawnSig = false;
+
+      const resizeSigCanvas = () => {
+        const rect = sigCanvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        sigCanvas.width = Math.max(1, rect.width * dpr);
+        sigCanvas.height = Math.max(1, rect.height * dpr);
+        sigCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        sigCtx.strokeStyle = '#0f172a';
+        sigCtx.lineWidth = 2.6;
+        sigCtx.lineCap = 'round';
+        sigCtx.lineJoin = 'round';
+        hasDrawnSig = false;
+      };
+      const getSigPos = (e) => {
+        const rect = sigCanvas.getBoundingClientRect();
+        const pt = e.touches ? e.touches[0] : e;
+        return { x: pt.clientX - rect.left, y: pt.clientY - rect.top };
+      };
+      const startDrawSig = (e) => {
+        isDrawingSig = true;
+        hasDrawnSig = true;
+        const { x, y } = getSigPos(e);
+        sigCtx.beginPath();
+        sigCtx.moveTo(x, y);
+        e.preventDefault();
+      };
+      const moveDrawSig = (e) => {
+        if (!isDrawingSig) return;
+        const { x, y } = getSigPos(e);
+        sigCtx.lineTo(x, y);
+        sigCtx.stroke();
+        e.preventDefault();
+      };
+      const endDrawSig = () => { isDrawingSig = false; };
+
+      sigCanvas.addEventListener('mousedown', startDrawSig);
+      sigCanvas.addEventListener('mousemove', moveDrawSig);
+      window.addEventListener('mouseup', endDrawSig);
+      sigCanvas.addEventListener('touchstart', startDrawSig, { passive: false });
+      sigCanvas.addEventListener('touchmove', moveDrawSig, { passive: false });
+      sigCanvas.addEventListener('touchend', endDrawSig);
+
+      document.getElementById('openDrawSigBtn').addEventListener('click', () => {
+        openModal('drawSigModal');
+        setTimeout(resizeSigCanvas, 30);
+      });
+      document.getElementById('clearSigCanvasBtn').addEventListener('click', () => {
+        const rect = sigCanvas.getBoundingClientRect();
+        sigCtx.clearRect(0, 0, rect.width, rect.height);
+        hasDrawnSig = false;
+      });
+      document.getElementById('saveDrawnSigBtn').addEventListener('click', () => {
+        if (!hasDrawnSig) {
+          showToast('Please draw your signature first', 'error');
+          return;
+        }
+        settings.signatureData = sigCanvas.toDataURL('image/png');
+        saveSettings();
+        updateSettingsUI();
+        closeModal('drawSigModal');
+        showToast('Signature saved for PDF!', 'success');
+      });
+
+      document.getElementById('removeSignatureBtn').addEventListener('click', () => {
+        settings.signatureData = '';
+        saveSettings();
+        updateSettingsUI();
+        showToast('Signature removed', 'info');
+      });
+
+      document.getElementById('backupGoogleBtn').addEventListener('click', () => {
+        const payload = { version: 2, exportedAt: new Date().toISOString(), settings, reminders, records };
+        const jsonStr = JSON.stringify(payload, null, 2);
+        const fileName = `MyAttendance_Backup_${todayISO()}.json`;
+        if (window.AndroidBridge && typeof window.AndroidBridge.saveTextFile === 'function') {
+          window.AndroidBridge.saveTextFile(jsonStr, fileName, 'application/json');
+          showToast('Backup saved to Downloads — upload to Google Drive!', 'success');
+          return;
+        }
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = fileName;
+        a.click();
+        showToast('Backup file downloaded — upload to Google Drive!', 'success');
+      });
+      document.getElementById('restoreFileInput').addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(String(reader.result));
+            if (Array.isArray(data.records)) records = data.records;
+            if (data.settings) settings = { ...settings, ...data.settings };
+            if (data.reminders) reminders = { ...reminders, ...data.reminders };
+            saveRecords();
+            saveSettings();
+            saveReminders();
+            updateSettingsUI();
+            renderAll();
+            showToast('Backup restored successfully!', 'success');
+          } catch {
+            showToast('Invalid backup file', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('restoreSampleBtn').addEventListener('click', () => { seedSampleData(); renderAll(); updateSettingsUI(); showToast('Sample data restored', 'success'); });
+      document.getElementById('clearAllBtn').addEventListener('click', () => { records = []; saveRecords(); renderAll(); updateSettingsUI(); showToast('All records cleared', 'info'); });
+
+      const openNotif = () => {
+        document.getElementById('remCheckInEnabled').checked = !!reminders.checkInEnabled;
+        document.getElementById('remCheckInTime').value = reminders.checkInTime || '05:45';
+        document.getElementById('remCheckOutEnabled').checked = !!reminders.checkOutEnabled;
+        document.getElementById('remCheckOutTime').value = reminders.checkOutTime || '17:30';
+        updateNotifUI();
+        openModal('notifModal');
+      };
+      document.getElementById('openNotifBtn').addEventListener('click', openNotif);
+      document.getElementById('requestPermBtn').addEventListener('click', async () => {
+        if (isAndroidNotifSupported()) {
+          window.AndroidBridge.requestNotificationPermission();
+          return;
+        }
+        if (!('Notification' in window)) { showToast('Notifications not supported on this browser', 'error'); return; }
+        const res = await Notification.requestPermission();
+        updateNotifUI();
+        showToast(res === 'granted' ? 'Notifications enabled!' : 'Permission not granted', res === 'granted' ? 'success' : 'info');
+      });
+      document.getElementById('testNotifBtn').addEventListener('click', () => {
+        if (isAndroidNotifSupported()) {
+          const sent = window.AndroidBridge.sendNotification('My Attendance', 'Test reminder: Time to check your attendance!');
+          showToast(
+            sent ? 'Test notification sent to your phone!' : 'Allow notification permission to receive alerts',
+            sent ? 'success' : 'info'
+          );
+          return;
+        }
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification('My Attendance', { body: 'Test reminder: Time to check your attendance!' });
+          showToast('Test notification sent!', 'success');
+        } else {
+          showToast('Enable notifications first to receive alerts', 'info');
+        }
+      });
+      document.getElementById('saveRemBtn').addEventListener('click', () => {
+        reminders.checkInEnabled = document.getElementById('remCheckInEnabled').checked;
+        reminders.checkInTime = document.getElementById('remCheckInTime').value;
+        reminders.checkOutEnabled = document.getElementById('remCheckOutEnabled').checked;
+        reminders.checkOutTime = document.getElementById('remCheckOutTime').value;
+        saveReminders();
+        syncAndroidReminders();
+        if (isAndroidNotifSupported() && (reminders.checkInEnabled || reminders.checkOutEnabled) && window.AndroidBridge.getNotificationPermissionStatus() !== 'granted') {
+          window.AndroidBridge.requestNotificationPermission();
+        }
+        updateNotifUI();
+        closeModal('notifModal');
+        showToast(isAndroidNotifSupported() ? 'Phone reminders scheduled!' : 'Reminders saved!', 'success');
+      });
+
+      const openExport = () => {
+        document.getElementById('exportMonth').value = document.getElementById('filterMonth').value || currentMonthISO();
+        updateExportPreview();
+        openModal('exportModal');
+      };
+      document.getElementById('openExportBtn').addEventListener('click', openExport);
+      ['exportMonth', 'exportFrom', 'exportTo', 'exportStatus', 'exportShift'].forEach(id => {
+        document.getElementById(id).addEventListener('change', updateExportPreview);
+        document.getElementById(id).addEventListener('input', updateExportPreview);
+      });
+      document.getElementById('downloadPdfBtn').addEventListener('click', exportPDF);
+      document.getElementById('sharePdfBtn').addEventListener('click', sharePDF);
+      document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
+
+      document.querySelectorAll('.page-nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchPage(btn.dataset.page));
+      });
+
+      // Link Attendance Handlers
+      const linkForm = document.getElementById('linkAttendanceForm');
+      if (linkForm) {
+        linkForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const url = normalizeUrl(document.getElementById('linkUrlInput').value);
+          if (!url) return;
+          savedLinkUrl = url;
+          localStorage.setItem(LINK_KEY, savedLinkUrl);
+          renderLinkAttendance();
+          showToast('Link saved & loaded!', 'success');
+        });
+      }
+      document.getElementById('reloadLinkBtn')?.addEventListener('click', () => {
+        const frame = document.getElementById('linkWebFrame');
+        if (frame && savedLinkUrl) {
+          frame.setAttribute('src', 'about:blank');
+          setTimeout(() => frame.setAttribute('src', savedLinkUrl), 80);
+          showToast('Reloading webpage...', 'info');
+        }
+      });
+      document.getElementById('clearLinkBtn')?.addEventListener('click', () => {
+        document.getElementById('deleteConfirmMsg').textContent = 'Are you sure you want to clear the saved attendance link?';
+        document.getElementById('confirmDeleteBtn').onclick = () => {
+          savedLinkUrl = '';
+          localStorage.setItem(LINK_KEY, '');
+          renderLinkAttendance();
+          closeModal('deleteConfirmModal');
+          showToast('Saved link cleared', 'info');
+        };
+        openModal('deleteConfirmModal');
+      });
+
+      document.getElementById('salMonthPicker').value = document.getElementById('filterMonth').value || currentMonthISO();
+      document.getElementById('salHourlyRate').value = salaryData.hourlyRate || '';
+      document.getElementById('salTotalHours').value = salaryData.totalHours || '';
+      document.getElementById('salPit2').value = salaryData.pit2 || '';
+      document.getElementById('salHouseRent').value = salaryData.houseRent || '';
+      document.getElementById('salBusDeduction').value = salaryData.busDeduction || '';
+      ['salHourlyRate', 'salTotalHours', 'salPit2', 'salHouseRent', 'salBusDeduction'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateSalaryCalc);
+      });
+      document.getElementById('syncHoursBtn').addEventListener('click', () => {
+        const chosenMonth = document.getElementById('salMonthPicker').value || currentMonthISO();
+        const filtered = getFilteredRecords({ month: chosenMonth, date: '', status: '', shift: '', search: '' });
+        const sum = computeSummary(filtered);
+        document.getElementById('salTotalHours').value = sum.totalHrs.toFixed(2);
+        updateSalaryCalc();
+        showToast(`Synced ${sum.totalHrs.toFixed(2)} hrs for ${chosenMonth}!`, 'success');
+      });
+      document.getElementById('resetSalaryBtn').addEventListener('click', () => {
+        document.getElementById('salHourlyRate').value = '';
+        document.getElementById('salTotalHours').value = '';
+        document.getElementById('salPit2').value = '';
+        document.getElementById('salHouseRent').value = '';
+        document.getElementById('salBusDeduction').value = '';
+        updateSalaryCalc();
+        showToast('Salary fields cleared', 'info');
+      });
+
+      updateNotifUI();
+      syncAndroidReminders();
+      updateClockAndTimer();
+      renderAll();
+      updateSalaryCalc();
+      renderLinkAttendance();
+      setInterval(updateClockAndTimer, 1000);
+
+      // Hide Splash / Flash Screen smoothly
+      const splash = document.getElementById('splashScreen');
+      if (splash) {
+        setTimeout(() => {
+          splash.style.opacity = '0';
+          splash.style.pointerEvents = 'none';
+          setTimeout(() => splash.remove(), 500);
+        }, 1400);
+      }
+    });
+  </script>
+</body>
+</html>
